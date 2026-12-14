@@ -62,6 +62,28 @@ def run(root,app,start):
             assert isinstance(model(frame),list)
         print("CPU inference OK")
         assert not errors and app.emergency.vault.data["events"],errors
+        from theater import open_center
+        open_center(app,True)
+        p=app.theater
+        p.audio.silent=True
+        until(lambda:p.key=="intro" and p.ready)
+        for k in ("city","compare","photos","approach"):
+            p.select(k)
+            until(lambda:p.frames is not None or p.failed)
+            assert not p.failed and p.frames
+            p.pause()
+            assert p.paused
+            p.seek(3)
+            until(lambda:p.frames is not None or p.failed)
+            assert not p.failed
+        p.select("impact")
+        p.seek(8.1)
+        until(lambda:app.emergency.response.deadline is not None)
+        app.emergency.cancel()
+        until(lambda:p.completed)
+        assert not app.bridge
+        p.close()
+        print("Packaged guided controls and simulated cancellation OK")
         app.close()
         print("PASS")
 

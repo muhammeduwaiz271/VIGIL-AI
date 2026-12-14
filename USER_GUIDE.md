@@ -1,4 +1,6 @@
-﻿# VIGIL AI | User guide
+# VIGIL AI | User guide
+
+> **VIGIL AI Demo edition** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI Demo / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
 
 Use only while stationary. Follow the [demo sequence](HACKATHON_DEMO_GUIDE.md) for a safe presentation. Run the portable executable from its complete folder. Start by checking Windows camera permissions, closing other camera apps and setting a comfortable speaker level.
 

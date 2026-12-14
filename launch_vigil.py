@@ -38,6 +38,8 @@ def main():
             from verify_portable import run
             run(root,app,start)
         else:
+            from preferences import welcome
+            welcome(app)
             root.mainloop()
     except Exception as exc:
         if "--check" in sys.argv:

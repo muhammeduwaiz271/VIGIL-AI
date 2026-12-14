@@ -9,11 +9,11 @@ import json
 import importlib.metadata as metadata
 from vehicles import ROOT
 
-APP = """capture_link.py setup_panel.py boot.py launch_vigil.py identity.py vigil.ico dashboard.py desktop_core.py
+APP = """scenes.py theater.py preferences.py capture_link.py setup_panel.py boot.py launch_vigil.py identity.py vigil.ico dashboard.py desktop_core.py
 android_sos.py guide.py gps_bridge.py nightguard.py night.py phone.html
 signals_audio.py incidents.py lanes.py vehicles.py modes.py risk.py hazards.py
 sos.py sos_ui.py compare_modes.py showcase.py verify_portable.py""".split()
-DOCS = """README.md USER_GUIDE.md TECHNICAL_ARCHITECTURE.md TEST_REPORT.md
+DOCS = """DEMO_RESULTS.md DEMO_GUIDE.md README.md USER_GUIDE.md TECHNICAL_ARCHITECTURE.md TEST_REPORT.md
 PERFORMANCE_REPORT.md KNOWN_LIMITATIONS.md HARDWARE_REQUIREMENTS.md
 THIRD_PARTY_LICENSES.md HACKATHON_DEMO_GUIDE.md CHANGELOG.md HARDWARE_TESTING.md
 ASSET_LICENSES.md PHASE7.md SOS.md DESKTOP.md""".split()
@@ -26,7 +26,7 @@ STILLS = ["20260530_230110_jpg.rf.c333d711d6a5e63ca8077f47d35b50fe.jpg",
           "20260530_230220_jpg.rf.b843cbe711a813e0cb3e0bbc5c3c7678.jpg"]
 MODELS = {"vehicles.onnx":"427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
           "hazard.onnx":"6d081436432f93aafebeb990f053cd181131898b5655ee8bb44ad039e67e7061"}
-OUT = ROOT/"release"/"VIGIL AI"
+OUT = ROOT/"release"/"VIGIL AI Demo"
 RUNTIME = OUT/"runtime"
 SITE = RUNTIME/"Lib"/"site-packages"
 

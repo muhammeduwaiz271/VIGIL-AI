@@ -150,6 +150,9 @@ class Dashboard:
             canvas = tk.Canvas(box,bg="#101010",highlightthickness=0,width=1,height=1)
             canvas.pack(fill="both",expand=True,padx=6)
             self.feeds[name] = title,canvas,line,lighting
+        from theater import open_center
+        tk.Button(self.sidebar,text="Start Guided Demo",command=lambda:open_center(self,True),
+                  bg=TEXT,fg=BG,pady=5).pack(fill="x",padx=10,pady=4)
         self.navigate("Overview")
         root.bind("<Control-Return>",lambda _:self.fullscreen())
         root.bind("<Escape>",lambda _:root.attributes("-fullscreen",False))
@@ -229,18 +232,25 @@ class Dashboard:
             note("Select a policy. Auto requires reliable speed and matching road data for moving modes. No speed is inferred from a manual selection.")
             def choose(mode):
                 self.mode = mode
+                from preferences import save as persist
+                persist(self)
                 self.selector = Selection()
                 win.destroy()
             bar = row()
             for m in ("auto","city","highway","stationary"):
                 button(bar,m.title(),lambda v=m:choose(v),m==self.mode)
-            button(row(),"Calibrate camera and event storage",lambda:(win.destroy(),configure(self)))
+            button(row(),"Advanced settings   /   Camera calibration and events",lambda:(win.destroy(),configure(self)))
             note("Path and closing time are experimental. Use Settings to adjust the fallback region. Pothole recall is low (23.4%).",GOLD)
             return
         if self.emergency.response.deadline or self.emergency.response.timeout:
             note("Resolve the pending emergency before entering Demo Mode.",GOLD)
             return
         self.emergency.disarm()
+        from theater import open_center
+        options=row()
+        button(options,"Start Guided Demo",lambda:open_center(self,True),True)
+        button(options,"Scenario library",lambda:open_center(self))
+        note("Quick dashboard preview below. Use the library for interactive playback.")
         note("Recorded road   /   live driver if selected   /   simulated GPS and SOS",GOLD)
         note("Stop the current session first. The night clip is a fixed roadside view. Its path and TTC are unsuitable for driving interpretation.")
         msg = note("",GOLD)
@@ -320,6 +330,19 @@ class Dashboard:
             inputs.append(entry)
         from setup_panel import setup
         tk.Button(win,text="Camera & sound",command=lambda:setup(self,win,inputs)).grid(row=0,column=2)
+        def test_alarm():
+            from signals_audio import pcm,sound_lock,emergency_audio
+            import winsound
+            if sound_lock.acquire(False):
+                try:
+                    if not emergency_audio.is_set():
+                        winsound.PlaySound(pcm("HIGH",40,False),winsound.SND_MEMORY)
+                        msg.config(text="Preview played. If silent, check the Windows output device.")
+                except RuntimeError:
+                    msg.config(text="Windows playback failed. Check your output device.")
+                finally:
+                    sound_lock.release()
+        tk.Button(win,text="Test Alarm",command=test_alarm).grid(row=2,column=2)
         def browse():
             path = filedialog.askopenfilename(parent=win)
             if path:
@@ -407,6 +430,8 @@ class Dashboard:
             if self.sim!="Off":
                 self.emergency.disarm()
             self.path = Corridor(*(s.get()/100 for s in scales))
+            from preferences import save as persist
+            persist(self)
             self.selector = Selection()
             if self.session:
                 self.session.audio.volume,self.session.audio.voice = self.volume,self.voice
@@ -414,6 +439,8 @@ class Dashboard:
                 self.session.lighting = self.active_lighting()
             self.loadroads()
             win.destroy()
+        from preferences import defaults
+        tk.Button(win,text="Restore defaults",command=lambda:defaults(self,win)).grid(row=11,column=0)
         tk.Button(win,text="Apply settings",command=save,bg=TEXT,fg=BG,padx=15,pady=5).grid(row=11,column=1,pady=12)
 
     def active_lighting(self):

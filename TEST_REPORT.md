@@ -1,4 +1,6 @@
-﻿# VIGIL AI | Verification report
+# VIGIL AI | Verification report
+
+> **VIGIL AI Demo edition** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI Demo / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
 
 ## Execution ledger
 

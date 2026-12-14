@@ -1,4 +1,6 @@
-﻿# VIGIL AI | 1.0 local prototype
+# VIGIL AI | 1.0 local prototype
+
+> **VIGIL AI Demo edition** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI Demo / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
 
 - Preserved the Phase 8A source baseline at pre-vigil-8a. Existing launcher names, directory and DPAPI vault stay compatible.
 - Added geometric V identity, multi-size ICO, splash, dark dashboard, nine navigation entries, wide road layout, fullscreen and responsive sizing.

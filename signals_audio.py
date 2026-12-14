@@ -25,12 +25,15 @@ WORDS = {"HIGH":"Collision risk","person":"Pedestrian","sleep":"Stay alert",
 VOICE = {}
 
 
-def prepare_voice():
+def prepare_voice(phrases=None):
     """Use installed Windows voice for fixed phrases only. Keep PCM in memory."""
     import base64
     import os
     import subprocess
     from pathlib import Path
+    words = WORDS if phrases is None else phrases
+    if not all(s.replace(" ","").isalpha() for s in words.values()):
+        return
     shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
     script = """
     $ErrorActionPreference='Stop'
@@ -43,13 +46,13 @@ def prepare_voice():
       $s.Speak($word)
       $s.SetOutputToNull()
       [Convert]::ToBase64String($m.ToArray())
-    }""".replace("PHRASES","','".join(WORDS.values()))
+    }""".replace("PHRASES","','".join(words.values()))
     try:
         data = subprocess.check_output([str(shell),"-NoProfile","-NonInteractive","-Command",script],
             creationflags=subprocess.CREATE_NO_WINDOW,timeout=15,stderr=subprocess.DEVNULL)
-        for name,line in zip(WORDS,data.splitlines()):
+        for name,line in zip(words,data.splitlines()):
             with wave.open(io.BytesIO(base64.b64decode(line))) as wav:
-                if wav.getsampwidth()==2 and wav.getnchannels()==1 and wav.getnframes()<1.2*wav.getframerate():
+                if wav.getsampwidth()==2 and wav.getnchannels()==1 and wav.getnframes()<1.65*wav.getframerate():
                     VOICE[name] = wav.getframerate(),np.frombuffer(wav.readframes(wav.getnframes()),"<i2")
     except (OSError,subprocess.SubprocessError,ValueError,wave.Error,EOFError):
         return
