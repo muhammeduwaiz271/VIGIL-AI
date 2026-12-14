@@ -13,11 +13,14 @@ APP = """scenes.py theater.py preferences.py capture_link.py setup_panel.py boot
 android_sos.py guide.py gps_bridge.py nightguard.py night.py phone.html
 signals_audio.py incidents.py lanes.py vehicles.py modes.py risk.py hazards.py
 sos.py sos_ui.py compare_modes.py showcase.py verify_portable.py""".split()
-DOCS = """DEMO_RESULTS.md DEMO_GUIDE.md README.md USER_GUIDE.md TECHNICAL_ARCHITECTURE.md TEST_REPORT.md
+DOCS = """RC_REPORT.md DEMO_RESULTS.md DEMO_GUIDE.md README.md USER_GUIDE.md TECHNICAL_ARCHITECTURE.md TEST_REPORT.md
 PERFORMANCE_REPORT.md KNOWN_LIMITATIONS.md HARDWARE_REQUIREMENTS.md
 THIRD_PARTY_LICENSES.md HACKATHON_DEMO_GUIDE.md CHANGELOG.md HARDWARE_TESTING.md
 ASSET_LICENSES.md PHASE7.md SOS.md DESKTOP.md""".split()
 FILES = {
+    "bengaluru.webm":"98e3989dacc4f1d69924743851a0f2a023e8b49ff9db8f8d7c7f63a18fd7df2f",
+    "kranjHD.webm":"9734f26460e213ca67ddd141f53e6bc82aa4c95dd69911e6f9cb5ae2c870bb6c",
+    "nightHD.webm":"a9e0c882b233a81b26a7ea8059a1d39dc4bf26a2c15509c3be488492f3867b06",
     "kranj.webm":"b4c6d44689f95fb986ebaa25da02aa06a816fe2b2f2ccb0d2cfa69df8d863511",
     "nightbend.webm":"0bdaf266f5d21f12693ff4f3e8913bf8bd083f7441ee81c5641a9bc922f31a15",
 }
@@ -26,7 +29,7 @@ STILLS = ["20260530_230110_jpg.rf.c333d711d6a5e63ca8077f47d35b50fe.jpg",
           "20260530_230220_jpg.rf.b843cbe711a813e0cb3e0bbc5c3c7678.jpg"]
 MODELS = {"vehicles.onnx":"427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
           "hazard.onnx":"6d081436432f93aafebeb990f053cd181131898b5655ee8bb44ad039e67e7061"}
-OUT = ROOT/"release"/"VIGIL AI Demo"
+OUT = ROOT/"release"/"VIGIL AI RC"
 RUNTIME = OUT/"runtime"
 SITE = RUNTIME/"Lib"/"site-packages"
 

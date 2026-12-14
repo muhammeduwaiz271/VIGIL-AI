@@ -1,4 +1,6 @@
-﻿# VIGIL AI | Camera recovery release
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+# VIGIL AI | Camera recovery release
 
 ## Plan and baseline
 

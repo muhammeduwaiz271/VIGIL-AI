@@ -337,6 +337,8 @@ class Session:
                     data["info"] += f"  /  Blinks {blink.count}"
                     if issue:
                         light.quality = "Tracking uncertain"
+                        if checked.issue:
+                            data["info"] = checked.issue + " / " + ("Reduce glare or improve light" if checked.issue=="Eyes unclear" else "Center face closer to camera")
                     f = cv2.flip(f,1)
                 elif light.bad:
                     engine.reset_tracking()

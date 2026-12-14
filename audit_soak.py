@@ -71,6 +71,13 @@ class MeasuredLight(core.Lighting):
 
 
 class MeasuredRoad(core.Road):
+    def infer(self,attr,f):
+        before = time.perf_counter()
+        result = super().infer(attr,f)
+        counts[attr+" calls"] += 1
+        counts[attr+" cumulative ms"] += round(1000*(time.perf_counter()-before),2)
+        return result
+
     def step(self,f,t,*args):
         shape = f.shape
         segment = int(t//45)
@@ -160,7 +167,7 @@ class Audit(Dashboard):
                     to_tk_ms=(1000*np.percentile(latency,[50,95,99])).tolist() if latency else None,
                     max_gap=max((b[1]-a[1] for a,b in zip(rows,rows[1:])),default=0))
             self.stop()
-            dest = ROOT/("vigil_900.json" if duration==900 else "vigil_short.json")
+            dest = ROOT/("vigil_900.json" if duration==900 else "vigil_1800.json" if duration==1800 else "vigil_short.json")
             dest.write_text(json.dumps(result,indent=2),encoding="utf8")
             print(json.dumps(result),flush=True)
             self.root.after(500,self.close)

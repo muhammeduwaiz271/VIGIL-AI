@@ -99,7 +99,7 @@ class Lighting:
             enhanced = cv2.add(enhanced,boost,None,dtype=cv2.CV_8U)
         enhanced = np.minimum(enhanced,cv2.add(y,55))
         enhanced = np.maximum(enhanced,cv2.subtract(y,15))
-        enhanced[y<4] = y[y<4]
+        cv2.copyTo(y,cv2.compare(y,4,cv2.CMP_LT),enhanced)
         return cv2.cvtColor(cv2.merge((enhanced,cr,cb)),cv2.COLOR_YCrCb2BGR)
 
 
@@ -125,12 +125,13 @@ class CheckedMesh:
                 min(np.linalg.norm(pts[a]-pts[b]) for a,b in [(33,133),(362,263)])*w<9):
                 self.issue = "Face partly obscured"
             else:
-                gray = cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
+                height = rgb.shape[0]
                 for a,b in [(33,133),(362,263)]:
-                    center = ((pts[a]+pts[b])*.5*[w,len(gray)]).astype(int)
+                    center = ((pts[a]+pts[b])*.5*[w,height]).astype(int)
                     x,y = center
                     r = max(6,int(np.linalg.norm(pts[a]-pts[b])*w*.62))
-                    patch = gray[max(0,y-r):y+r,max(0,x-r):x+r]
+                    roi = rgb[max(0,y-r):y+r,max(0,x-r):x+r]
+                    patch = cv2.cvtColor(roi,cv2.COLOR_RGB2GRAY) if roi.size else roi
                     if not patch.size or patch.std()<5 or (patch>248).mean()>.45:
                         self.issue = "Eyes unclear"
         return SimpleNamespace(multi_face_landmarks=None) if self.issue else result

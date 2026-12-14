@@ -320,7 +320,7 @@ class Dashboard:
         inputs = []
         for i,(name,value,choices) in enumerate([
             ("Driver camera",self.driver,["Off","0","1","2","3"]),
-            ("Road camera or file",self.road,["0","1","2","3",str(ROOT/"kranj.webm"),str(ROOT/"nightbend.webm")]),
+            ("Road camera or file",self.road,["0","1","2","3",str(ROOT/"bengaluru.webm"),str(ROOT/"kranj.webm"),str(ROOT/"nightbend.webm")]),
             ("Mode override",self.mode,["auto","highway","city","stationary"]),
             ("GPS simulation",self.sim,["Off","Highway","City","Stationary"])]):
             label(win,name).grid(row=i,column=0,sticky="w",padx=14,pady=6)
@@ -344,7 +344,7 @@ class Dashboard:
                     sound_lock.release()
         tk.Button(win,text="Test Alarm",command=test_alarm).grid(row=2,column=2)
         def browse():
-            path = filedialog.askopenfilename(parent=win)
+            path = filedialog.askopenfilename(parent=win,title="Choose a local road video",filetypes=[("Road videos","*.webm *.mp4 *.mov *.avi *.mkv *.m4v")])
             if path:
                 inputs[1].set(path)
         tk.Button(win,text="Browse",command=browse).grid(row=1,column=2,padx=8)
@@ -376,7 +376,7 @@ class Dashboard:
             pairing.config(text=("USB key    "+self.bridge.key if self.bridge else "USB receiver off"))
         pairtext()
         tk.Button(win,text="Toggle USB phone",command=usb).grid(row=8,column=1)
-        msg = label(win,"Inputs apply on next Start. Critical alerts remain enabled.",10,GOLD)
+        msg = label(win,"Preview in Camera & sound → Use inputs → Apply settings → Start.",10,GOLD)
         msg.grid(row=10,column=0,columnspan=3,pady=7)
         night = panel(win)
         night.grid(row=0,column=3,rowspan=12,padx=16,sticky="n")

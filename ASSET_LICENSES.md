@@ -1,4 +1,6 @@
-﻿# VIGIL AI asset and license audit
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+# VIGIL AI asset and license audit
 
 Reviewed 14 December 2026. Scope includes local inference weights, clips, evaluation subsets and known derivatives. This inventory records upstream statements and unresolved permissions. **Distribution clearance remains open.** Keep these files out of Git and any release. Public download access alone gives no assurance about reuse. Confirm rights for the intended demo, retention, redistribution and commercial use separately. Where permission is unclear, substitute owned or explicitly authorized material before exhibition.
 

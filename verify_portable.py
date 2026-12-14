@@ -82,6 +82,37 @@ def run(root,app,start):
         app.emergency.cancel()
         until(lambda:p.completed)
         assert not app.bridge
+        from scenes import GUIDE
+        import os
+        use_camera=os.environ.get("VIGIL_CHECK_WEBCAM")=="1"
+        if use_camera:app.driver="0"
+        p.start("intro",True)
+        seen=[]
+        start_tour=time.monotonic()
+        impact_start=None
+        timer_elapsed=None
+        webcam_frames=0
+        def finished():
+            nonlocal impact_start,timer_elapsed,webcam_frames
+            assert not errors and not p.failed,(errors,p.key,p.status["text"])
+            if not seen or seen[-1]!=p.key:
+                seen.append(p.key)
+                print("Tour",p.key,round(time.monotonic()-start_tour,2))
+            if p.camera:
+                p.camera.audio.silent=True
+                webcam_frames=max(webcam_frames,len(p.camera.stats["Driver"]))
+            if p.impact and impact_start is None:
+                impact_start=app.emergency.response.deadline-15
+            if p.completed and timer_elapsed is None and impact_start is not None:
+                timer_elapsed=time.monotonic()-impact_start
+            return p.key=="summary" and p.paused
+        until(finished,330)
+        print("Tour seconds",round(time.monotonic()-start_tour,2),"webcam samples",webcam_frames,
+              "timer",timer_elapsed,"frames, positives, cues",p.counts,p.logs)
+        assert seen==GUIDE and timer_elapsed is not None and 15<=timer_elapsed<17
+        assert all(p.counts[key][0] for key in GUIDE if key not in ("intro","driver","summary"))
+        assert any("SMS request simulated" in event for event in p.logs) and not app.bridge
+        if use_camera:assert webcam_frames>0
         p.close()
         print("Packaged guided controls and simulated cancellation OK")
         app.close()

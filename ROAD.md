@@ -1,4 +1,6 @@
-﻿# VIGIL AI Phase 2 | Stationary road demo
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+# VIGIL AI Phase 2 | Stationary road demo
 
 > Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 

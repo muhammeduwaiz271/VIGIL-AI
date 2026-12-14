@@ -1,6 +1,8 @@
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
 # VIGIL AI | Known limitations
 
-> **VIGIL AI Demo edition** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI Demo / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
+> **VIGIL AI release candidate** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI RC / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
 
 **Stationary proof of concept only.** No functional safety certification, automotive testing, guaranteed response, emergency service integration approval or permission to rely on these alerts.
 

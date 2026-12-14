@@ -1,4 +1,6 @@
-﻿## Demo edition verification
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+## Demo edition verification
 
 Recovery tag pre-showcase at 30ae6c7. The original release directory remains unchanged. The new folder is release / VIGIL AI Demo. Build size 817 MiB. Review DEMO_GUIDE.md for credits, operating instructions and limitations.
 

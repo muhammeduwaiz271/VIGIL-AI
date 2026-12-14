@@ -17,7 +17,8 @@ ALL="Complete system"
 SCENES={
  "intro":("See beyond. React sooner.",ALL,"Perceive. Predict. Protect. Recorded roads use live inference. Amber simulation labels identify generated inputs."),
  "driver":("Driver check",DRIVER,"Live webcam. Face forward in even light. Missing eye landmarks mean unavailable, never confirmed drowsiness."),
- "city":("City traffic",ALL,"Recorded in Kranj. Boxes and IDs come from the local detector. A path estimate may fail."),
+ "city":("Bengaluru · city drive",ALL,"C V Raman Road, India. Watch live tracking on recorded video. GPS and speed are unavailable."),
+ "kranj":("Kranj · urban traffic",ALL,"Recorded in Kranj. Boxes and IDs come from the local detector. A path estimate may fail."),
  "highway":("Highway cruise",ALL,"A generated lead vehicle holds its projected size. Watch for unintended warnings."),
  "approach":("Closing fast",RISK,"A slower vehicle grows in view. The estimator tests expansion over time."),
  "brake":("Sudden braking",RISK,"The lead vehicle changes from steady size to rapid expansion."),
@@ -42,9 +43,9 @@ SCENES={
  "impact":("Suspected crash",SOS,"Generated approach, then simulated motion samples and GPS. Countdown uses real seconds. No network or phone."),
  "summary":("Incident review",ALL,"Review the run. Missing detections and UNKNOWN are limitations. No emergency requests were transmitted.")}
 GUIDE="intro driver city highway approach person photos compare impact summary".split()
-FILES={"city":"kranj.webm","night":"nightbend.webm","compare":"nightbend.webm"}
+FILES={"city":"bengaluru.webm","kranj":"kranjHD.webm","night":"nightHD.webm","compare":"nightHD.webm"}
 def duration(k):
-    return 10 if k=="impact" else 20
+    return 15 if k=="impact" else 20
 
 def kind(k):
     return "RECORDED · CV" if k in FILES else "LIVE CAMERA" if k=="driver" else "PHOTOS · CV" if k=="photos" else "SIMULATED" if k not in ("intro","summary") else "GUIDE"
@@ -58,6 +59,13 @@ def drawing(k,t):
         cv2.line(f,(480+sign*50,253),(480+sign*335,540),(186,185,175),4)
     a=min(1,max(0,(t-3)/6))
     if k=="impact":
+        # Perspective roadside furniture, advancing lane markings and a braking lead.
+        for side in (-1,1):
+            for j in range(9):
+                z=1/(1+((j-t*2.3)%9))
+                u,v=int(480+side*410*z),int(243+300*z)
+                cv2.line(f,(u,v),(u,v-int(106*z)),(155,157,151),max(1,int(6*z)))
+                cv2.line(f,(int(480+side*167*z),v),(int(480+side*192*z),v+int(45*z)),(218,221,224),max(1,int(9*z)))
         a=min(1,max(0,(t-2)/6))
     size=1/(1-.77*a)
     x=480
@@ -84,6 +92,15 @@ def drawing(k,t):
             cv2.rectangle(f,(cx-w//3,y+3),(cx+w//3,y+h//2),(35,33,30),-1)
             for s in (-1,1):
                 cv2.circle(f,(cx+s*w//3,y+3*h//4),max(4,w//13),(30,30,245 if k!="brake" or t>5 else 90),-1)
+            if k=="impact":
+                brake=(22,32,255) if t>=2 else (30,32,97)
+                for side in (-1,1):
+                    u=cx+side*w//3
+                    cv2.rectangle(f,(u-w//9,y+h*3//5),(u+w//9,y+h*4//5),brake,-1)
+                    cv2.rectangle(f,(u-w//12,y+h),(u+w//12,y+h+h//10),(20,20,20),-1)
+                cv2.rectangle(f,(cx-w//8,y+h*2//3),(cx+w//8,y+h*4//5),(214,211,192),-1)
+                cv2.rectangle(f,(cx-w//10,y+h//3),(cx+w//10,y+h//3+max(2,h//24)),brake,-1)
+                cv2.putText(f,"SIMULATION   /   "+("LEAD VEHICLE BRAKING" if t>=2 else "FOLLOWING"),(30,52),0,.75,(235,240,252),2,cv2.LINE_AA)
         else:
             cv2.circle(f,(cx,y+h//7),h//8,(200,193,176),-1)
             for s in (-1,1):
@@ -156,7 +173,7 @@ class Reader:
             else:
                 pos=int(t*self.cap.get(5))
                 if pos==self.last:return None
-                if self.last<0 or pos-self.last>12:
+                if pos<self.last or pos-self.last>24:
                     self.cap.set(1,pos)
                 else:
                     for _ in range(pos-self.last-1):self.cap.grab()
@@ -173,7 +190,7 @@ class Reader:
                 for b,l,p in hits:annotate(view,b,f"{l} {p:.0%}",(30,190,255))
                 status=f"{len(hits)} surface candidates" if self.road.damage else "Surface model unavailable"
                 return original,view,status,[],len(hits)
-            if k!="city":
+            if k in ("night","compare"):
                 # Fixed roadside camera: keep detector and ID association, no ego geometry.
                 from desktop_core import annotate
                 tracks=self.road.tracker.update(self.road.infer("detector",view))
@@ -182,7 +199,7 @@ class Reader:
                 status=f"{len(tracks)} tracked   •   TTC UNKNOWN   •   Fixed camera / path alerts disabled"
                 if not self.road.detector:status="Vehicle model unavailable"
                 return original,view,status,[],len(tracks)
-            row=self.road.step(view,self.cap.get(0)/1000,"city",Corridor(),self)
+            row=self.road.step(view,pos/self.cap.get(5),"city",Corridor(),self)
             status=f"{row['objects']} tracked   •   {row['level']}   •   {row['reason']}   •   {row['info']}"
             return original,view,status,self.sounds,row["objects"]
         f,objs,holes=drawing(k,t)

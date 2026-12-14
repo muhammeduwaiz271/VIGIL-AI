@@ -23,7 +23,7 @@ def setup(app,win,inputs):
         w=tk.Label(box,text=s,bg="#181818",fg="#eee",justify="left")
         w.pack(padx=15,pady=4)
         return w
-    note("1    Start DroidCam or OBS Virtual Camera in Windows. Stop monitoring.\n2    Choose two different indices. Preview motion before applying.\n3    For calibration, face forward with relaxed open eyes in diffuse light.")
+    note("1    Stop monitoring. For a phone, start its Windows camera app first.\n2    Choose two different indices. Preview motion before applying.\n3    For calibration, face forward with relaxed open eyes in diffuse light.")
     rows = {}
     for name,input_box in zip(("Driver","Road"),inputs):
         line=tk.Frame(box,bg="#181818")
@@ -44,7 +44,7 @@ def setup(app,win,inputs):
     note("Index    /    Backend    /    Resolution    /    FPS (0 = native)")
     view=tk.Label(box,bg="#080808")
     view.pack()
-    status=note("Ready")
+    status=note("Driver and Road preview cameras. Use Browse in Settings for files.")
     state=[None,None]
     cancel=threading.Event()
     worker=None
@@ -144,6 +144,13 @@ def setup(app,win,inputs):
 
     def apply():
         stop()
+        d,r=options("Driver")[0],options("Road")[0]
+        if d==r:
+            status.config(text="Choose different cameras or turn Driver off.")
+            return
+        if r=="File" and inputs[1].get().isdecimal():
+            status.config(text="Close this panel and choose Browse in Settings first.")
+            return
         for name,entry in zip(rows,inputs):
             i,config=options(name)
             if i!="File":
@@ -171,4 +178,3 @@ def setup(app,win,inputs):
             sound_lock.release()
     for j,(k,title) in enumerate(list(WORDS.items())+[("SOS","SOS")]):
         tk.Button(bar,text=title,command=lambda key=k:play(key)).grid(row=j//4,column=j%4,padx=3,pady=2)
-

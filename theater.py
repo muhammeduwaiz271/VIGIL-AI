@@ -39,6 +39,7 @@ def thumb(k):
     if k in FILES:
         cap=cv2.VideoCapture(str(ROOT/FILES[k]))
         try:
+            cap.set(cv2.CAP_PROP_POS_MSEC,6500)
             ok,f=cap.read()
             if not ok:return None
         finally:cap.release()
@@ -49,7 +50,7 @@ def thumb(k):
         f=np.zeros((150,320,3),np.uint8)
         cv2.putText(f,{"driver":"LIVE CAM","intro":"VIGIL AI","summary":"REVIEW"}[k],(40,89),0,1.5,(210,210,210),3)
     else:f=drawing(k,6)[0]
-    return None if f is None else cv2.resize(f,(264,138))
+    return None if f is None else cv2.resize(f,(264,148),interpolation=cv2.INTER_AREA)
 
 
 def open_center(app,guided=False):
@@ -82,7 +83,12 @@ class Player:
         w.geometry(f"{min(1260,w.winfo_screenwidth()-40)}x{min(820,w.winfo_screenheight()-85)}")
         w.title("VIGIL AI   /   Demonstration center")
         w.protocol("WM_DELETE_WINDOW",self.close)
-        w.bind("<Escape>",lambda _:w.attributes("-fullscreen",False))
+        def escape(_):
+            if w.attributes("-fullscreen"):
+                w.attributes("-fullscreen",False)
+                return "break"
+        w.bind("<Escape>",escape)
+        w.bind("<MouseWheel>",self.scroll_gallery)
         self.pool=ThreadPoolExecutor(max_workers=1)
         self.reader=Reader()
         self.stop=threading.Event()
@@ -103,12 +109,24 @@ class Player:
         self.library()
         w.after(30,self.tick)
 
+    def scroll_gallery(self,event):
+        if self.key is None and hasattr(self,"gallery") and not isinstance(event.widget,ttk.Combobox):
+            self.gallery.yview_scroll(-event.delta//120,"units")
+
+    def locked(self):
+        if getattr(self,"impact",False) and self.app.emergency.response.deadline is not None:
+            self.pick.current(self.order.index(self.key))
+            self.drag=False
+            self.slider.set(self.t)
+            self.detail.config(text="SOS timer active • Cancel in the alarm window before navigating.")
+            if self.app.emergency.popup:self.app.emergency.popup.lift()
+            return True
+        return False
+
     def cancel(self):
         if self.camera:
             self.camera.stop.set()
             self.camera=None
-        if self.app.emergency.response.deadline is not None:
-            self.app.emergency.cancel()
         self.serial+=1
         with self.audio.lock:self.audio.pending.clear()
 
@@ -117,6 +135,7 @@ class Player:
         for c in self.win.winfo_children():c.destroy()
 
     def close(self):
+        if self.locked():return
         self.cancel()
         self.stop.set()
         self.pool.submit(self.reader.close)
@@ -126,6 +145,7 @@ class Player:
         self.app.root.deiconify()
 
     def library(self):
+        if self.locked():return
         self.clear()
         self.key=None
         self.pool.submit(self.reader.close)
@@ -137,7 +157,7 @@ class Player:
         choose=ttk.Combobox(top,values=categories,state="readonly",width=25)
         choose.set("Collision prevention")
         choose.pack(side="left",padx=12)
-        label(self.win,"Choose a category   /   20-second chapters   /   No calls or messages",10,GOLD)
+        label(self.win,"Choose a category   /   Choose a chapter   /   No calls or messages",10,GOLD)
         canvas=tk.Canvas(self.win,bg=BG,highlightthickness=0)
         scroll=ttk.Scrollbar(self.win,command=canvas.yview)
         scroll.pack(side="right",fill="y")
@@ -146,7 +166,7 @@ class Player:
         grid=tk.Frame(canvas,bg=BG)
         canvas.create_window(0,0,window=grid,anchor="nw")
         grid.bind("<Configure>",lambda _:canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<MouseWheel>",lambda ev:canvas.yview_scroll(-ev.delta//120,"units"))
+        self.gallery=canvas
         def populate(*_):
             for c in grid.winfo_children():c.destroy()
             canvas.yview_moveto(0)
@@ -175,6 +195,7 @@ class Player:
         canvas.bind("<Configure>",reposition)
 
     def start(self,k,guided=False):
+        if self.locked():return
         self.logs=[]
         self.counts={}
         self.speed=1
@@ -207,7 +228,7 @@ class Player:
         button(row,"Next",lambda:self.next(1))
         self.split=button(row,"Compare",self.toggle)
         button(row,"Captions",self.captions)
-        rate=ttk.Combobox(row,values=["0.5","1","1.5","2"],state="readonly",width=4)
+        self.rate=rate=ttk.Combobox(row,values=["0.5","1","1.5","2"],state="readonly",width=4)
         rate.set(str(self.speed))
         rate.pack(side="left",padx=6)
         rate.bind("<<ComboboxSelected>>",lambda _:setattr(self,"speed",float(rate.get())))
@@ -235,18 +256,21 @@ class Player:
             threading.Thread(target=prepare_voice,args=({f"tour_{k}":s for k,s in CUES.items()},),daemon=True).start()
 
     def select(self,k):
+        if self.locked():return
         self.cancel()
         self.key=k
         self.pick.current(self.order.index(k))
-        self.header.config(text=f"{self.order.index(k)+1:02}    {SCENES[k][0]}    /    {kind(k)}")
+        self.header.config(text=f"{self.order.index(k)+1:02} / {len(self.order):02}    {SCENES[k][0]}    /    {kind(k)}")
         self.compare=k=="compare"
         self.split.config(state="disabled" if k in ("intro","driver","summary") else "normal")
         self.seek(0)
         self.cued=False
 
     def seek(self,t):
+        if self.locked():return
         self.cancel()
-        self.t=min(float(t),duration(self.key)-.05)
+        self.cued=t>0
+        self.t=min(max(0,float(t)),duration(self.key)-.05)
         self.drag=self.paused=self.impact=False
         self.clock=time.monotonic()
         self.play.config(text="Pause")
@@ -273,8 +297,11 @@ class Player:
         else:self.library()
 
     def pause(self):
+        if self.paused and self.t>=duration(self.key):return self.seek(0)
         self.paused=not self.paused
         self.play.config(text="Play" if self.paused else "Pause")
+        if self.paused:
+            with self.audio.lock:self.audio.pending.clear()
         if self.camera:
             self.camera.audio.silent=self.paused or self.app.bench
             if self.paused:self.view.config(image="",text="Preview paused • live capture continues")
@@ -311,11 +338,15 @@ class Player:
         self.split.config(state="disabled")
         self.incident=stamp(now)
         self.app.emergency.begin(True)
+        self.t=8
+        self.slider.set(8)
+        self.slider.state(["disabled"])
+        self.elapsed.config(text="Playback held  /  15 real seconds")
         popup=self.app.emergency.popup
         if popup:
             popup.geometry("+40+60")
         self.view.config(image="",text="SIMULATED IMPACT\n\n44–46 m/s²   •   4–6 rad/s\nGPS  12.9716 N  77.5946 E   •   ±8 m\n"+self.incident+"\nDemo contact   /   Alex (fictional)")
-        self.status.config(text="SIMULATION   /   Cancel in the alarm window or press Esc")
+        self.status.config(text="SIMULATION   /   Motion + rotation threshold met • Cancel in alarm window")
         self.detail.config(text="The 15-second emergency timer runs in real time, independent of playback.")
 
     def tick(self):
@@ -338,7 +369,7 @@ class Player:
                         c[2]+=len(sounds)
                         for sound in sounds:
                             self.audio.push(sound)
-                            entry=f"{self.key} +{self.t:.1f}s   /   {sound}"
+                            entry=f"{self.key} +{job.source_time:.1f}s   /   {sound}"
                             self.logs.append(entry)
                             self.detail.config(text=entry)
                 except Exception as exc:
@@ -353,19 +384,23 @@ class Player:
         if self.impact:
             if self.app.emergency.response.deadline is not None:return
             self.impact=False
+            self.slider.state(["!disabled"])
             state=self.app.emergency.response.status
-            result="Cancelled" if "Cancelled" in state else "SMS request simulated • Dialer simulated • Delivery unconfirmed"
+            result="Cancelled" if "Cancelled" in state else ("SMS request simulated • Dialer simulated • Delivery unconfirmed" if state.startswith("SIMULATION complete") else "Outcome unknown")
             self.logs.append("SIMULATION   /   "+result)
             self.app.emergency.record("SIMULATION / "+result)
             self.status.config(text=self.logs[-1])
+            self.view.config(text="SIMULATION   /   Incident review\n\n"+self.incident+"\n"+result+"\nNo location shared. No communication sent.")
             self.detail.config(text="No real call or message   /   "+self.incident)
             self.t=8
             self.completed=True
         if self.paused or self.drag:return
         if k=="impact" and self.caption:
-            self.explain.config(text=("SIMULATION • Normal travel" if self.t<2 else
-                "SIMULATION • A generated car expands. Risk and warnings are calculated from its track." if self.t<8 else
-                "SIMULATION • No real calls or messages. Review the incident in Event History."))
+            self.caption_text=("SIMULATION • Normal travel" if self.t<2 else
+                "SIMULATION • Brake lights on. Watch the closing gap and calculated risk." if self.t<6 else
+                "SIMULATION • Closing rapidly. Motion and rotation samples will trigger the alarm." if self.t<8 else
+                "SIMULATION • No real calls or messages. Review the incident in Event History.")
+            self.explain.config(text=self.caption_text)
         if self.ready:self.t+=dt*self.speed
         self.slider.set(self.t)
         from signals_audio import VOICE,sound_lock,pcm,emergency_audio
@@ -383,9 +418,11 @@ class Player:
                     except RuntimeError:pass
                     finally:sound_lock.release()
             threading.Thread(target=speak,daemon=True).start()
-        if self.t>=duration(k):
+        if self.t>=duration(k) and not (k=="impact" and not self.completed):
             if self.guided and k!="summary":self.next(1)
-            else:self.pause()
+            else:
+                self.pause()
+                self.play.config(text="Replay")
             return
         if k in ("intro","summary"):
             self.ready=True
@@ -404,3 +441,4 @@ class Player:
         elif not self.future and not self.failed:
             self.future=self.pool.submit(self.reader.read,k,self.t,self.serial)
             self.future.serial=self.serial
+            self.future.source_time=self.t

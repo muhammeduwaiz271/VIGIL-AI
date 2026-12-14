@@ -1,6 +1,8 @@
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
 # VIGIL AI | Third-party notices and release boundary
 
-> **VIGIL AI Demo edition** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI Demo / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
+> **VIGIL AI release candidate** | [Current scenario guide and controls](DEMO_GUIDE.md). Open release / VIGIL AI RC / VIGIL AI.exe. Earlier release procedures and measurements below are historical.
 
 This local Windows build is for the owner's evaluation. No redistribution approval is implied. Consult [the complete asset inventory](ASSET_LICENSES.md) for original SHA-256 fingerprints, model credits and dataset restrictions. The portable app excludes both external ONNX weights, non-demo evaluation data, user maps, secrets and private recordings.
 

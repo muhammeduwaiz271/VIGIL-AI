@@ -1,4 +1,6 @@
-﻿# VIGIL AI Phase 3B | Road hazards
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+# VIGIL AI Phase 3B | Road hazards
 
 > Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 

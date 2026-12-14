@@ -1,4 +1,6 @@
-﻿# VIGIL AI | Stationary hardware testing guide
+﻿> **Current Windows RC** · [Verification, changes and limitations](RC_REPORT.md) · [Guided demo](DEMO_GUIDE.md). Earlier build results remain historical.
+
+# VIGIL AI | Stationary hardware testing guide
 
 Use a secured bench or parked setup with a consenting operator. No moving-road tests, crash reenactments, emergency calls or live messages. Retain SIM throughout. Use approved recordings for moving scenes. Stop if equipment gets hot, shifts, obstructs visibility or loses power. Record failures and leave untested items open.
 
