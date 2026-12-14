@@ -1,5 +1,7 @@
-"""Offline YOLOX-Tiny vehicle detection and short-term tracking."""
+﻿"""Offline YOLOX-Tiny vehicle detection and short-term tracking."""
 import argparse
+import hashlib
+import os
 from collections import Counter
 from pathlib import Path
 import time
@@ -9,8 +11,13 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
+def local_model(name):
+    path = ROOT/name
+    return path if path.is_file() else Path(os.environ["LOCALAPPDATA"])/"VigilAI"/"Models"/name
+
+
 LABELS = {0: "pedestrian", 1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
-TITLE = "NightGuard | Vehicles | Q quit"
+TITLE = "VIGIL AI | Vehicles | Q quit"
 
 
 class Detector:
@@ -20,7 +27,9 @@ class Detector:
         opts.intra_op_num_threads = 4
         opts.enable_mem_pattern = False
         opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        model = str(ROOT / "vehicles.onnx")
+        model = str(local_model("vehicles.onnx"))
+        if hashlib.sha256(Path(model).read_bytes()).hexdigest()!="427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7":
+            raise ValueError("Unexpected vehicles.onnx")
         self.backend = "CPU"
         if backend != "cpu":
             try:
@@ -54,11 +63,17 @@ class Detector:
         return self.decode(pred, scale, w, h)
 
     def decode(self, pred, scale, w, h):
-        cls = pred[:,5:].argmax(axis=1)
-        scores = pred[:,4] * pred[:,5:].max(axis=1)
+        # Objectness bounds class confidence. Avoid scanning 80 classes for empty anchors.
+        candidates = np.flatnonzero(pred[:,4]>=.35)
+        if not len(candidates):
+            return []
+        prob = pred[candidates,5:]
+        cls = prob.argmax(axis=1)
+        scores = pred[candidates,4] * prob.max(axis=1)
         boxes, conf, labels = [], [], []
-        for i in np.flatnonzero(scores >= .35):
-            if cls[i] not in LABELS:
+        for j in np.flatnonzero(scores >= .35):
+            i = candidates[j]
+            if cls[j] not in LABELS or not np.isfinite(pred[i,:4]).all():
                 continue
             gx, gy, stride = self.grid[i]
             center = (pred[i,:2] + [gx,gy]) * stride / scale
@@ -67,8 +82,8 @@ class Detector:
             r, b = np.clip(center+half, 0, [w,h]).astype(int)
             if r > x and b > y:
                 boxes.append([int(x), int(y), int(r-x), int(b-y)])
-                conf.append(float(scores[i]))
-                labels.append(LABELS[cls[i]])
+                conf.append(float(scores[j]))
+                labels.append(LABELS[cls[j]])
         keep = cv2.dnn.NMSBoxesBatched(boxes, conf, [list(LABELS.values()).index(s) for s in labels], .35, .45) if boxes else []
         return [(boxes[i], labels[i], conf[i]) for i in np.ravel(keep)]
 
@@ -88,7 +103,7 @@ class Tracker:
     def update(self, detections):
         matches = {}
         used = set()
-        pairs = [(overlap(box, old), i, k)
+        pairs = [(overlap(box, old) - min(.1,age*.02), i, k)
                  for i,(box,label,_) in enumerate(detections)
                  for k,(old,kind,age) in self.live.items() if label == kind]
         for score,i,k in sorted(pairs, reverse=True):

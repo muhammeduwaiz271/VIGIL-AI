@@ -8,13 +8,13 @@ import winsound
 from desktop_core import emergency_audio,sound_lock
 from sos import Vault,Response,contacts
 
-BG = "#131e30"
-FG = "#eef4ff"
-RED = "#c51e3d"
+BG = "#181818"
+FG = "#f5f5f5"
+RED = "#E53935"
 
 
 def action(parent,text,command,red=False):
-    b = tk.Button(parent,text=text,command=command,bg=RED if red else "#273d58",
+    b = tk.Button(parent,text=text,command=command,bg=RED if red else "#303030",
                   fg=FG,font=("Segoe UI",10,"bold"),relief="flat",padx=12,pady=6)
     b.pack(side="left",padx=4)
     return b
@@ -59,7 +59,7 @@ class EmergencyPanel:
         self.response = Response(self.record)
         self.button = action(parent,"SOS",self.manual,True)
         action(bar,"SOS setup",self.setup)
-        self.readiness = tk.Label(bar,bg=BG,fg="#f7c68b",font=("Segoe UI",10),anchor="w")
+        self.readiness = tk.Label(bar,width=1,bg=BG,fg="#f7c68b",font=("Segoe UI",10),anchor="w")
         self.readiness.pack(fill="x",expand=True,padx=7)
         self.bind()
         self.root.bind_all("<Escape>",lambda _:self.cancel(),add="+")
@@ -106,6 +106,13 @@ class EmergencyPanel:
         if self.window and self.window.winfo_exists():
             self.window.destroy()
 
+    def disarm(self):
+        self.live = self.auto = False
+        self.armed_link = None
+        if self.window and self.window.winfo_exists():
+            self.window.destroy()
+        self.response.tick(time.monotonic(),time.time(),self.link(),[],True)
+
     def setup(self):
         if self.response.deadline is not None:
             self.popup.lift()
@@ -114,7 +121,7 @@ class EmergencyPanel:
             self.window.lift()
             return
         win = self.window = tk.Toplevel(self.root,bg=BG)
-        win.title("NightGuard AI | Emergency response")
+        win.title("VIGIL AI | Emergency response")
         win.transient(self.root)
         note(win,"EMERGENCY RESPONSE    /    Esc closes or cancels a countdown")
         self.detail = note(win,"")
@@ -141,7 +148,7 @@ class EmergencyPanel:
         for text,var in [("India 112 dialer instead of first contact (never automatically called)",india),
                          ("Arm phone requests for this USB session (real SMS may incur charges)",live),
                          ("Enable automatic suspected-crash countdown for this session",auto)]:
-            tk.Checkbutton(win,text=text,variable=var,bg=BG,fg=FG,selectcolor="#101922").pack(anchor="w",padx=12)
+            tk.Checkbutton(win,text=text,variable=var,bg=BG,fg=FG,selectcolor="#181818").pack(anchor="w",padx=12)
         note(win,"Save before activating. Test countdown always simulates.\nLive SMS cannot be recalled. If disconnected, use a phone directly.")
         def save():
             try:
@@ -183,14 +190,16 @@ class EmergencyPanel:
         for when,text in reversed(self.config["events"]):
             records.insert("end",when+"   "+text)
         def clear():
-            if self.vault and messagebox.askyesno("Delete events","Delete all local event records?",parent=win):
+            if self.vault and messagebox.askyesno("Delete events","Delete all local event records and the saved road clip?",parent=win):
                 try:
                     self.vault.clear()
+                    self.app.incidents.clear()
                 except OSError:
-                    messagebox.showerror("History","Unable to save deletion. Records retained.",parent=win)
+                    messagebox.showerror("History","Deletion incomplete. Check the event list and road clip again.",parent=win)
                     return
                 records.delete(0,"end")
         tk.Button(win,text="Delete all events",command=clear).pack(pady=8)
+        tk.Button(win,text="Review latest road clip",command=lambda:self.app.incidents.review(win)).pack(pady=7)
 
     def begin(self,demo):
         r = self.response

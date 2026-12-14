@@ -1,4 +1,4 @@
-import math
+﻿import math
 import time
 import threading
 import winsound
@@ -23,6 +23,8 @@ def measure(frame, mesh):
         return "Face missing", {}
     h, w = gray.shape
     p = np.array([(v.x*w, v.y*h) for v in faces[0].landmark])
+    if len(p)<468 or not np.isfinite(p).all():
+        return "Unreliable landmarks", {}
     left, right = p[33], p[263]
     width = np.linalg.norm(right-left)
     if width < 65:
@@ -40,9 +42,13 @@ class Monitor:
         self.starts = {}
         self.last = -math.inf
         self.next_sound = -math.inf
+        self.prior_alerts = set()
 
     def update(self, now, issue, signals):
-        if now - self.last > .75:
+        if not math.isfinite(now):
+            self.__init__()
+            return [],False
+        if not 0 < now - self.last <= .5:
             self.starts.clear()
         self.last = now
         active = [issue] if issue else [k for k, v in signals.items() if v]
@@ -50,7 +56,8 @@ class Monitor:
         limits = {"Eyes closed": 1.3, "Possible yawn": 1.8,
                   "Possible distraction": 2.0}
         alerts = [k for k in active if now-self.starts[k] >= limits.get(k, 1.5)]
-        sound = bool(alerts) and now >= self.next_sound
+        sound = bool(alerts) and (now >= self.next_sound or "Eyes closed" in set(alerts)-self.prior_alerts)
+        self.prior_alerts = set(alerts)
         if sound:
             self.next_sound = now + 3
         return alerts, sound
@@ -97,10 +104,10 @@ def main():
                     y = 32 + i*35
                     cv2.rectangle(frame, (0,y-30), (310,y+5), (20,20,20), -1)
                     cv2.putText(frame, name, (10,y-6), 0, .7, color, 2)
-                cv2.imshow("NightGuard | Q quit | B test sound", frame)
+                cv2.imshow("VIGIL AI | Q quit | B test sound", frame)
                 key = cv2.waitKey(1) & 255
                 if key in (27, ord("q")) or cv2.getWindowProperty(
-                        "NightGuard | Q quit | B test sound", cv2.WND_PROP_VISIBLE) < 1:
+                        "VIGIL AI | Q quit | B test sound", cv2.WND_PROP_VISIBLE) < 1:
                     break
                 if key == ord("b"):
                     threading.Thread(target=beep, daemon=True).start()
@@ -111,4 +118,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

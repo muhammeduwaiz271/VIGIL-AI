@@ -1,4 +1,4 @@
-﻿"""Shared frame pipeline for NightGuard desktop."""
+﻿"""Shared frame pipeline for VIGIL AI desktop."""
 import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
@@ -13,8 +13,7 @@ from vehicles import Detector, Tracker
 from risk import Risk, Motion, Alarm, RANK
 from modes import MODES
 from night import Lighting, LightConfig, Blink, CheckedMesh, bgr
-from hazards import Damage, Context, Warnings, chime
-from collision import tone
+from hazards import Damage, Context, Warnings
 from lanes import Lanes, Ranges, Freeze
 
 cv2.setNumThreads(2)
@@ -49,48 +48,7 @@ class Corridor:
             cv2.line(f,pts[i],pts[j],(215,214,66),2)
 
 
-emergency_audio = threading.Event()
-sound_lock = threading.Lock()
-
-
-class Audio:
-    def __init__(self,stop,mute):
-        self.stop,self.mute = stop,mute
-        self.lock = threading.Lock()
-        self.pending = {}
-        threading.Thread(target=self.run,daemon=True).start()
-
-    def push(self,name):
-        if not self.mute:
-            with self.lock:
-                self.pending[name] = time.monotonic()
-
-    def run(self):
-        import winsound
-        while not self.stop.wait(.04):
-            with self.lock:
-                order = ["HIGH","driver","MODERATE","pothole"]
-                name = min(self.pending,key=lambda n:order.index(n) if n in order else 4,default=None)
-                if not name or time.monotonic()-self.pending.pop(name)>1.4 or self.mute:
-                    continue
-            with sound_lock:
-                if emergency_audio.is_set():
-                    continue
-                self.play(name)
-            self.stop.wait(.12)
-
-    def play(self,name):
-            import winsound
-            try:
-                if name=="driver":
-                    from nightguard import beep
-                    beep()
-                elif name in ("HIGH","MODERATE"):
-                    tone(name)
-                else:
-                    chime(name)
-            except RuntimeError:
-                winsound.MessageBeep()
+from signals_audio import Audio, emergency_audio, sound_lock
 
 
 def annotate(f,box,label,color):
@@ -119,6 +77,9 @@ class Road:
         self.motion,self.alarm = Motion(),Alarm()
         self.config = None
         self.n = 0
+        self.next_surface = 0
+        self.last_surface = None
+        self.last_time = None
         self.boxes = []
         self.event = ""
         self.until = -1
@@ -157,6 +118,9 @@ class Road:
 
     def step(self,f,t,mode,path,audio):
         h,w = f.shape[:2]
+        if self.last_time is not None and not 0<t-self.last_time<=.5:
+            self.reset_tracking()
+        self.last_time = t
         if (mode,path,self.camera,self.use_lanes)!=self.config:
             self.lanes,self.ranges = Lanes(),Ranges()
             self.risk,self.warn = Risk(mode),Warnings()
@@ -167,12 +131,17 @@ class Road:
             self.lanes.update(f,path,self.use_lanes)
         except (cv2.error,ValueError,np.linalg.LinAlgError):
             self.lanes = Lanes()
-        stable = self.motion.stable(f,tracks) and not self.turning
+        try:
+            stable = self.motion.stable(f,tracks) and not self.turning
+        except cv2.error:
+            self.motion = Motion()
+            stable = False
         # Measure side tracks too. Only promote current or entering threats.
         raw = self.risk.update(t,tracks,w,h,stable,gate=lambda *_:True)
         metric = self.ranges.update(t,tracks,self.camera,w,h,stable,self.ego)
         values = {}
         side = 0
+        people = set()
         distances = []
         for k,box,label,score in tracks:
             level,seconds = raw[k]
@@ -197,17 +166,24 @@ class Road:
                     else:
                         seconds = .5*(seconds+ground)
             values[k] = level,seconds
+            if label=="pedestrian" and level in ("HIGH","MODERATE"):
+                people.add(level)
         level,ttc = max(values.values(),default=("UNKNOWN",None),
                         key=lambda item:(RANK[item[0]],-(item[1] or 999)))
         if self.alarm.due(level,time.monotonic(),mode):
-            audio.push(level)
-        if self.n%2==0:
+            audio.push("person" if level in people else "HIGH" if level=="HIGH" else "rapid")
+        self.scanned = self.n>=self.next_surface or self.last_surface is None or t-self.last_surface>=.16
+        if self.scanned:
+            self.last_surface = t
+            self.next_surface = self.n+(3 if level=="HIGH" else 2)
             self.boxes = self.surface.update(self.infer("damage",f))
             event = self.warn.update(Context(t),self.boxes,w,h,
                 gate=lambda b:self.lanes.inside(b,w,h,path,mode))
             if event:
                 self.event,self.until = event,t+1.2
                 audio.push(event)
+        elif t-self.last_surface>.12:
+            self.boxes = []
         self.n += 1
         self.lanes.draw(f,path,mode)
         for k,box,label,score in tracks:
@@ -221,13 +197,14 @@ class Road:
             annotate(f,box,("Tentative " if score<.25 else "")+f"{label} {score:.0%}",(30,160,255) if self.lanes.inside(box,w,h,path,mode) else (145,145,145))
         labels = sorted(set(v[2] for v in self.boxes))
         backend = " / ".join(m.backend for m in [self.detector,self.damage] if m)
-        return dict(level=level,ttc=ttc,lane="Tracked" if self.lanes.active else "Fallback",
+        return dict(level=level,ttc=ttc,objects=len(tracks),people=sum(label=="pedestrian" for _,_,label,_ in tracks),
+                    threat="Pedestrian" if level in people else "",stable=stable,lane="Tracked" if self.lanes.active else "Fallback",
                     distance=min(distances,default=None),side=side,hazards=", ".join(labels) or ("Unavailable" if not self.damage else "None flagged"),
                     alert=self.event if t<self.until else "",info=" ".join(self.errors) or backend)
 
 
 class Session:
-    def __init__(self,driver,road,mode,path,mute,lighting=None):
+    def __init__(self,driver,road,mode,path,mute,lighting=None,silent=False,volume=80,voice=False):
         self.camera = self.ego = None
         self.use_lanes = True
         self.turning = False
@@ -235,6 +212,7 @@ class Session:
         self.stop = threading.Event()
         self.mode,self.path = mode,path
         self.audio = Audio(self.stop,mute)
+        self.audio.silent,self.audio.volume,self.audio.voice = silent,volume,voice
         self.started_at = time.monotonic()
         self.latest = {}
         self.stats = {k:deque(maxlen=3000) for k in ("Driver","Road")}
@@ -341,8 +319,10 @@ class Session:
                     blink.update(t,issue,signals)
                     alerts,sound = monitor.update(t,issue,signals)
                     if sound:
-                        self.audio.push("driver")
-                    data = dict(info=", ".join(monitor.starts) or "Monitoring",alert=", ".join(alerts))
+                        self.audio.push("sleep" if "Eyes closed" in alerts or "Possible yawn" in alerts
+                                        else "attention" if "Possible distraction" in alerts else "failure")
+                    data = dict(info=", ".join(monitor.starts) or "Monitoring",alert=", ".join(alerts),
+                                driver_state=issue or ", ".join(monitor.starts) or "Face tracked")
                     data["info"] += f"  /  Blinks {blink.count}"
                     if issue:
                         light.quality = "Tracking uncertain"
@@ -372,11 +352,11 @@ class Session:
                     f = cv2.resize(f,(880,round(880*f.shape[0]/f.shape[1])))
                 now = time.monotonic()
                 times.append(now)
-                fps = (len(times)-1)/max(.001,now-times[0])
+                fps = (len(times)-1)/max(.001,now-times[0]) if len(times)>1 else None
                 self.stats[name].append((begin,now))
                 self.latest[name] = dict(data,frame=f,stamp=now,begin=begin,fps=fps)
         except (Exception,SystemExit) as e:
-            self.latest[name] = dict(info="Error: "+str(e)[:60])
+            self.latest[name] = dict(info="Error: "+("Local video missing" if str(e)=="Local video missing" else "input or model unavailable / "+type(e).__name__))
             print(name,e,flush=True)
         finally:
             if cap is not None:

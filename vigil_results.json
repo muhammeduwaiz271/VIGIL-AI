@@ -1,0 +1,283 @@
+{
+  "sustained": {
+    "startup_to_streams": 6.201084,
+    "cpu_mean_peak": [
+      9.464167,
+      9.75
+    ],
+    "device_load_mean_peak": [
+      35.58406,
+      62
+    ],
+    "rss_mean": 493.521969,
+    "seconds": 900.175134,
+    "code_hash": "9caca095dfbe0f9bc7c29eebb637fe76bde0ea4381f3795803be170d7feac2a5",
+    "counts": {
+      "Road enhanced": 9408,
+      "detector DmlExecutionProvider": 18748,
+      "damage DmlExecutionProvider": 18748,
+      "Fallback": 17248,
+      "HIGH": 1661,
+      "traffic frames": 17215,
+      "hazard passes": 9083,
+      "hazard frames": 1592,
+      "model errors": 0,
+      "Driver enhanced": 71,
+      "LOW": 749,
+      "UNKNOWN": 14568,
+      "MODERATE": 1770,
+      "Tracked": 1500
+    },
+    "samples": [
+      [
+        0,
+        0,
+        0,
+        556.4,
+        1392
+      ],
+      [
+        60.15,
+        531,
+        1215,
+        551.8,
+        1378
+      ],
+      [
+        120.21,
+        981,
+        2667,
+        554.8,
+        1379
+      ],
+      [
+        180.21,
+        1431,
+        3752,
+        551,
+        1379
+      ],
+      [
+        240.19,
+        1881,
+        5092,
+        550.7,
+        1388
+      ],
+      [
+        300.06,
+        2329,
+        6264,
+        552,
+        1386
+      ],
+      [
+        360.21,
+        2780,
+        7564,
+        551.4,
+        1393
+      ],
+      [
+        420.25,
+        3540,
+        8783,
+        556.1,
+        1391
+      ],
+      [
+        480.13,
+        3989,
+        9970,
+        552.1,
+        1394
+      ],
+      [
+        540.19,
+        4523,
+        11275,
+        565.5,
+        1420
+      ],
+      [
+        600.09,
+        4971,
+        12402,
+        412.1,
+        1424
+      ],
+      [
+        660.15,
+        5422,
+        13800,
+        412.6,
+        1414
+      ],
+      [
+        720.18,
+        5872,
+        14868,
+        411.2,
+        1424
+      ],
+      [
+        780.01,
+        6320,
+        16294,
+        413.9,
+        1422
+      ],
+      [
+        840.12,
+        6771,
+        17331,
+        415.8,
+        1423
+      ],
+      [
+        900.18,
+        7221,
+        18748,
+        304.5,
+        1417
+      ]
+    ],
+    "peak_rss": 568.675781,
+    "gpu_start": [
+      1150
+    ],
+    "peak_gpu": 1449,
+    "gpu_samples": 803,
+    "callback_errors": [],
+    "Driver": {
+      "min_interval_fps": 7.479132,
+      "frames": 7221,
+      "fps": 8.021772,
+      "rendered": 7106,
+      "rendered_fps": 7.894019,
+      "process_ms": [
+        16,
+        31,
+        32
+      ],
+      "to_tk_ms": [
+        32,
+        63,
+        63
+      ],
+      "max_gap": 0.203
+    },
+    "Road": {
+      "min_interval_fps": 17.251705,
+      "frames": 18748,
+      "fps": 20.827058,
+      "rendered": 17678,
+      "rendered_fps": 19.638401,
+      "process_ms": [
+        47,
+        78,
+        94
+      ],
+      "to_tk_ms": [
+        78,
+        109,
+        125
+      ],
+      "max_gap": 0.891
+    }
+  },
+  "followup": {
+    "startup_to_streams": 6.292039,
+    "cpu_mean_peak": [
+      9.784375,
+      9.875
+    ],
+    "device_load_mean_peak": [
+      36,
+      72
+    ],
+    "rss_mean": 546.460474,
+    "seconds": 65.021772,
+    "code_hash": "2211d783e458453aa0ecaa53e9d751889d7fc3892b562112c0751f3630c40851",
+    "counts": {
+      "detector DmlExecutionProvider": 1229,
+      "damage DmlExecutionProvider": 1229,
+      "Fallback": 1229,
+      "HIGH": 208,
+      "traffic frames": 1223,
+      "hazard passes": 578,
+      "hazard frames": 220,
+      "model errors": 0,
+      "Road enhanced": 1228,
+      "LOW": 42,
+      "UNKNOWN": 757,
+      "MODERATE": 222
+    },
+    "samples": [
+      [
+        0,
+        0,
+        0,
+        546.6,
+        1442
+      ],
+      [
+        60.08,
+        450,
+        1148,
+        549.9,
+        1423
+      ],
+      [
+        65.02,
+        487,
+        1229,
+        548,
+        1423
+      ]
+    ],
+    "peak_rss": 562.570313,
+    "gpu_start": [
+      1198
+    ],
+    "peak_gpu": 1453,
+    "gpu_samples": 62,
+    "callback_errors": [],
+    "Driver": {
+      "min_interval_fps": 7.489879,
+      "frames": 487,
+      "fps": 7.489799,
+      "rendered": 487,
+      "rendered_fps": 7.489799,
+      "process_ms": [
+        16,
+        16,
+        31.14
+      ],
+      "to_tk_ms": [
+        32,
+        63,
+        63
+      ],
+      "max_gap": 0.172
+    },
+    "Road": {
+      "min_interval_fps": 16.396761,
+      "frames": 1229,
+      "fps": 18.901361,
+      "rendered": 1230,
+      "rendered_fps": 18.916741,
+      "process_ms": [
+        47,
+        78,
+        94
+      ],
+      "to_tk_ms": [
+        78,
+        110,
+        125
+      ],
+      "max_gap": 0.094
+    }
+  }
+}

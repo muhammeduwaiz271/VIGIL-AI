@@ -57,3 +57,14 @@ secrets/
 audit_short.json
 audit_900.json
 hazard-samples/
+.compat/
+portable/
+release/
+*.bundle
+*.exe
+*.dll
+*.wav
+vigil_*.json
+!vigil_results.json
+*.user
+*.webp

@@ -18,15 +18,15 @@ def checked(values):
 def configure(app):
     source = app.road
     current = app.calibration if app.calibration and app.calibration[0]==source else None
-    win = tk.Toplevel(app.root,bg="#131e30")
-    win.title("NightGuard AI | Camera and event settings")
+    win = tk.Toplevel(app.root,bg="#181818")
+    win.title("VIGIL AI | Camera and event settings")
     def note(text):
-        tk.Label(win,text=text,bg="#131e30",fg="#eef4ff",justify="left",
+        tk.Label(win,text=text,bg="#181818",fg="#f5f5f5",justify="left",
                  font=("Segoe UI",10)).pack(anchor="w",padx=14,pady=4)
     def switch(text,initial):
         v = tk.BooleanVar(value=initial)
-        tk.Checkbutton(win,text=text,variable=v,bg="#131e30",fg="white",
-                       selectcolor="#101922").pack(anchor="w",padx=10)
+        tk.Checkbutton(win,text=text,variable=v,bg="#181818",fg="white",
+                       selectcolor="#181818").pack(anchor="w",padx=10)
         return v
     lane = switch("Follow visible lane markings when reliable",app.use_lanes)
     enabled = switch("Use measured calibration for the selected road input",current is not None)
@@ -34,12 +34,12 @@ def configure(app):
          "     Get intrinsics from your camera calibration at this exact resolution.")
     fields = []
     def group(names):
-        line = tk.Frame(win,bg="#131e30")
+        line = tk.Frame(win,bg="#181818")
         line.pack(anchor="w",padx=10)
         for name in names:
-            col = tk.Frame(line,bg="#131e30")
+            col = tk.Frame(line,bg="#181818")
             col.pack(side="left",padx=4)
-            tk.Label(col,text=name,bg="#131e30",fg="white").pack(anchor="w")
+            tk.Label(col,text=name,bg="#181818",fg="white").pack(anchor="w")
             entry = tk.Entry(col,width=13)
             entry.pack()
             fields.append(entry)
@@ -53,6 +53,7 @@ def configure(app):
     note("3   Apply to check your reference. Recheck after moving the camera.\n"
          "     Distance stays UNKNOWN without valid geometry and consistent tracks.")
     log = switch("Record alert events locally (including SOS)",app.emergency.config.get("record",True))
+    video = switch("Keep latest encrypted live road clip on HIGH or hazard (session only)",app.incidents.enabled)
     note("Protected event history limit. Review or delete in SOS setup > Event history.")
     limit = ttk.Combobox(win,state="readonly",values=["50","200","500","1000"])
     limit.set(str(app.emergency.config.get("limit",200)))
@@ -65,6 +66,8 @@ def configure(app):
             if enabled.get():
                 values = [float(f.get()) for f in fields]
                 calibration = (app.road,values,checked(values))
+            if video.get() and (not log.get() or not app.emergency.vault):
+                raise ValueError("Road clips require protected event logging.")
             if app.emergency.vault:
                 data = app.emergency.config
                 before = data.copy()
@@ -76,9 +79,13 @@ def configure(app):
                     data.clear()
                     data.update(before)
                     raise
+            app.incidents.enabled = video.get()
+            app.incidents.state = "Off"
+            if not video.get():
+                app.incidents.ring.clear()
             app.use_lanes = lane.get()
             app.calibration = calibration
             win.destroy()
         except (ValueError,OSError) as e:
             messagebox.showerror("Check settings",str(e),parent=win)
-    tk.Button(win,text="Apply and check",command=save,bg="#54e2bf",padx=18,pady=6).pack(pady=10)
+    tk.Button(win,text="Apply and check",command=save,bg="#f5f5f5",fg="#080808",padx=18,pady=6).pack(pady=10)

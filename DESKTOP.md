@@ -1,4 +1,6 @@
-# NightGuard AI | Desktop
+﻿# VIGIL AI | Desktop
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Stationary hackathon demonstration only. The system can miss hazards.
 Do not use it to make driving decisions.
@@ -125,4 +127,3 @@ not an isolated application allocation. An earlier run peaked at 622 MiB
 RSS and 2202 MiB total GPU use. No dual physical camera test, Android
 hardware, real map, audible output check or sustained thermal test was done.
 No Windows packaging was performed.
-

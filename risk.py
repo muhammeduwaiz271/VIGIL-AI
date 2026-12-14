@@ -1,4 +1,4 @@
-"""Phase 3. All times in seconds. No metric range or velocity estimates."""
+﻿"""Phase 3. All times in seconds. No metric range or velocity estimates."""
 from collections import deque
 import math
 from modes import MODES
@@ -60,7 +60,7 @@ class Motion:
 
 class History:
     def __init__(self):
-        self.samples = deque()
+        self.samples = deque(maxlen=128)
         self.pending = None
         self.level = "UNKNOWN"
 
@@ -87,6 +87,9 @@ class History:
         slope = centered @ inv / (centered @ centered)
         now = inv.mean(axis=0)-slope*times.mean()
         residual = inv - now - times[:,None]*slope
+        if np.min(now)<=.1 or not np.isfinite(now).all():
+            self.__init__()
+            return UNKNOWN
         rates = -slope/now
         rate = rates.mean()
         if (np.max(np.abs(residual))>.115 or np.std(residual)>.045
@@ -116,7 +119,7 @@ class Risk:
             x,y,w,h = box
             results[k] = UNKNOWN
             if (not stable or not math.isfinite(t)
-                    or score<.45 or min(w,h)<22 or min(x,y)<2
+                    or not all(map(math.isfinite,(x,y,w,h,score))) or not .45<=score<=1 or min(w,h)<22 or min(x,y)<2
                     or x+w>=width-2 or y+h>=height-2
                     or not (gate(box,label) if gate else in_path(box,width,height,self.mode))):
                 continue
@@ -139,5 +142,3 @@ class Alarm:
             self.next = wall + (1.5 if level=="HIGH" else MODES[mode].repeat)
             self.last = level
         return play
-
-

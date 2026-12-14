@@ -98,6 +98,8 @@ class Lanes:
         fit = self.estimate(f,path)
         if fit is None:
             self.gaps += 1
+            if self.gaps>=2:
+                self.paint.clear()
             if self.gaps>=3:
                 self.fit = None
                 self.good = 0
@@ -117,7 +119,7 @@ class Lanes:
 
     @property
     def active(self):
-        return self.good>=6 and self.fit is not None
+        return self.good>=6 and self.gaps<2 and self.fit is not None
 
     def limits(self,y,path,mode):
         if not self.active or y<.61:
@@ -228,4 +230,3 @@ class Freeze:
         if not np.array_equal(view,self.last):
             self.last,self.since = view,now
         return now-self.since>=2
-

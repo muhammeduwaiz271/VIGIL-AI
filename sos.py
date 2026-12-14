@@ -39,7 +39,17 @@ class Vault:
         self.path = path or Path(os.environ["LOCALAPPDATA"])/"NightGuardAI"/"sos.dat"
         self.data = dict(contacts=[],shortcut="F8",india=False,events=[])
         if self.path.exists():
-            self.data = json.loads(protect(self.path.read_bytes(),True))
+            data = json.loads(protect(self.path.read_bytes(),True))
+            if (not isinstance(data,dict) or data.get("shortcut") not in {f"F{i}" for i in range(6,13)}
+                    or type(data.get("limit",200)) is not int or not 1<=data.get("limit",200)<=1000
+                    or type(data.get("india")) is not bool or type(data.get("record",True)) is not bool
+                    or not isinstance(data.get("contacts"),list)
+                    or contacts(",".join(data["contacts"]))!=data["contacts"]
+                    or not isinstance(data.get("events"),list) or len(data["events"])>1000
+                    or not all(isinstance(row,list) and len(row)==2 and
+                               all(isinstance(item,str) for item in row) for row in data["events"])):
+                raise ValueError("Invalid protected settings")
+            self.data = data
 
     def save(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
@@ -50,8 +60,13 @@ class Vault:
     def log(self,detail):
         if not self.data.get("record",True):
             return
+        previous = self.data["events"]
         self.data["events"] = (self.data["events"]+[[stamp(time.time()),detail]])[-self.data.get("limit",200):]
-        self.save()
+        try:
+            self.save()
+        except OSError:
+            self.data["events"] = previous
+            raise
 
     def clear(self):
         previous = self.data["events"]
@@ -71,8 +86,8 @@ def contacts(raw):
 
 
 def message(now,fix,reason):
-    text = f"NightGuard SOS: {reason}. Please check on me. {stamp(now)}."
-    if not fix or not valid(fix,fix["time"]) or not 0<=now-fix["time"]<=120:
+    text = f"VIGIL AI SOS: {reason}. Please check on me. {stamp(now)}."
+    if not isinstance(fix,dict) or not number(fix.get("time")) or not valid(fix,fix["time"]) or not 0<=now-fix["time"]<=120:
         return text+" Location unavailable."
     return (text+f" Last location {stamp(fix['time'])}, accuracy +/-{math.ceil(fix['accuracy'])} m."
             +f" https://maps.google.com/?q={fix['lat']:.6f},{fix['lon']:.6f}")
@@ -145,7 +160,7 @@ class Link:
         self.direct = self.rotating = False
         self.cell = "unknown"
         self.messages = {}
-        self.confirmed = deque()
+        self.confirmed = deque(maxlen=64)
         self.job = None
         self.report = None
         self.assigned = None
@@ -221,6 +236,9 @@ class Link:
                 return "Phone disconnected; no request sent"
             if not numbers:
                 return "No contacts; no request sent"
+            if kind=="sms" and (len(numbers)>3 or len(set(numbers))!=len(numbers)
+                    or any(not re.fullmatch(r"\+?[1-9][0-9]{7,14}",n) for n in numbers)):
+                return "Invalid SMS contacts; no request sent"
             if kind=="direct" and (len(numbers)!=1 or not re.fullmatch(r"\+?[1-9][0-9]{7,14}",numbers[0])):
                 return "Emergency calls require the dialer"
             if kind!="dial" and self.cell in ("radio off","SIM absent"):

@@ -28,7 +28,9 @@ def valid(d, now):
 
 class Bridge:
     def __init__(self, port=PORT):
-        self.key = secrets.token_hex(10)
+        self.key = secrets.token_hex(16)
+        self.fix_lock = threading.Lock()
+        self.newest = -math.inf
         self.fix = None
         from sos import Link
         self.sos = Link()
@@ -67,7 +69,7 @@ class Bridge:
                     p = json.loads(raw)
                     job = owner.sos.exchange(p,time.time())
                     if valid(p.get("fix"),time.time()):
-                        owner.fix = p["fix"]
+                        owner.accept(p["fix"])
                     body = json.dumps(job).encode()
                     response = hmac.digest(owner.key.encode(),b"desktop"+p["nonce"].encode()+body,"sha256")
                 except (ValueError,TypeError,OverflowError,RecursionError):
@@ -92,7 +94,8 @@ class Bridge:
                     fix = json.loads(self.rfile.read(size))
                     if fix is not None and not valid(fix,time.time()):
                         raise ValueError
-                    owner.fix = fix
+                    if not owner.accept(fix):
+                        return self.send(409)
                 except (ValueError,TypeError,OverflowError):
                     owner.fix = None
                     return self.send(422)
@@ -101,7 +104,17 @@ class Bridge:
         self.host = "127.0.0.1:"+str(self.server.server_port)
         threading.Thread(target=self.server.serve_forever,daemon=True).start()
 
+    def accept(self,fix):
+        with self.fix_lock:
+            if fix is not None:
+                if fix["time"]<=self.newest:
+                    return False
+                self.newest = fix["time"]
+            self.fix = fix
+            return True
+
     def close(self):
+        self.sos.abandon()
         self.server.shutdown()
         self.server.server_close()
         self.fix = None
@@ -135,8 +148,13 @@ def road_type(fix,roads):
 def read_map(path):
     if not path.is_file():
         return []
+    if isinstance(path,Path) and path.stat().st_size>2_000_000:
+        raise ValueError("Use a smaller local road extract")
+    raw = path.read_text(encoding="utf8")
+    if len(raw)>2_000_000:
+        raise ValueError("Use a smaller local road extract")
     roads = []
-    for feature in json.loads(path.read_text(encoding="utf8"))["features"]:
+    for feature in json.loads(raw)["features"]:
         g = feature["geometry"]
         if g["type"]!="LineString":
             continue
@@ -146,6 +164,8 @@ def read_map(path):
         category = ("highway" if kind in ("motorway","trunk") else
                     "city" if kind in ("residential","living_street","tertiary","secondary","primary","unclassified") else "unknown")
         points = g["coordinates"]
+        if not isinstance(points,list) or not all(isinstance(p,list) for p in points):
+            raise ValueError("Invalid road geometry")
         if len(points)<2 or not all(len(p)>=2 and number(p[0]) and number(p[1])
                                     and abs(p[0])<=180 and abs(p[1])<=90 for p in points):
             raise ValueError("Bad map coordinates")
@@ -177,4 +197,3 @@ class Selection:
         if candidate and ts-self.since >= (8 if candidate=="stationary" else 3):
             return candidate,"auto"
         return "city","fallback"
-

@@ -10,19 +10,19 @@ import winsound
 import cv2
 import numpy as np
 
-from vehicles import Tracker, ROOT
+from vehicles import Tracker, ROOT, local_model
 from risk import in_path, half_path
 
 LABELS = ("longitudinal crack","transverse crack","alligator crack","pothole")
 SHA = "6d081436432f93aafebeb990f053cd181131898b5655ee8bb44ad039e67e7061"
-TITLE = "NightGuard | Road hazards | Q quit | B sound"
+TITLE = "VIGIL AI | Road hazards | Q quit | B sound"
 
 
 class Damage:
     threshold = .25
     def __init__(self, cpu=False, device=0):
         import onnxruntime as ort
-        path = ROOT/"hazard.onnx"
+        path = local_model("hazard.onnx")
         if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest()!=SHA:
             raise SystemExit("Missing or unexpected hazard.onnx. See HAZARDS.md.")
         opts = ort.SessionOptions()
@@ -31,7 +31,12 @@ class Damage:
         providers = ["CPUExecutionProvider"]
         if not cpu and "DmlExecutionProvider" in ort.get_available_providers():
             providers.insert(0,("DmlExecutionProvider",{"device_id":device}))
-        self.net = ort.InferenceSession(str(path),opts,providers=providers)
+        try:
+            self.net = ort.InferenceSession(str(path),opts,providers=providers)
+        except Exception:
+            if len(providers)==1:
+                raise
+            self.net = ort.InferenceSession(str(path),opts,providers=["CPUExecutionProvider"])
         self.key = self.net.get_inputs()[0].name
         self.backend = self.net.get_providers()[0].replace("ExecutionProvider","")
         print(self.backend, flush=True)
@@ -39,7 +44,7 @@ class Damage:
     def __call__(self,frame):
         h,w = frame.shape[:2]
         scale = 640/max(h,w)
-        a,b = round(w*scale),round(h*scale)
+        a,b = max(1,round(w*scale)),max(1,round(h*scale))
         x,y = (640-a)//2,(640-b)//2
         canvas = np.full((640,640,3),114,np.uint8)
         canvas[y:y+b,x:x+a] = cv2.resize(frame,(a,b))
@@ -180,6 +185,3 @@ def main():
 
 if __name__=="__main__":
     main()
-
-
-

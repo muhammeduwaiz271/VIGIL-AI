@@ -1,7 +1,7 @@
-<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NightGuard AI ? GPS</title>
-<style>body{background:#0a1220;color:#e6efff;font:18px system-ui;padding:7%}input,button{padding:12px;border-radius:8px;font:inherit;margin:8px 0;max-width:90%}button{background:#59e0bf}</style>
-<h2>NightGuard AI</h2><p>USB location sharing ? keep this page visible. Use only on a trusted computer.</p>
+﻿<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIGIL AI · GPS</title>
+<style>body{background:#080808;color:#f5f5f5;font:18px system-ui;padding:7%}input,button{padding:12px;border-radius:8px;font:inherit;margin:8px 0;max-width:90%}button{background:#f5f5f5}</style>
+<h2>VIGIL AI</h2><p>USB location sharing · keep this page visible. Use only on a trusted computer.</p>
 <input type=password placeholder="Session key" id=secret autocomplete=off><br>
 <button id=start>Share location</button> <button id=stop>Stop</button><p id=state>Off</p>
 <script>
@@ -9,7 +9,7 @@ let watch=null;
 const statusText=document.querySelector('#state');
 async function send(fix){
  try{
- const r=await fetch('/fix',{method:'POST',headers:{'X-Key':secret.value.trim()},body:JSON.stringify(fix)});
+ const r=await fetch('/fix',{redirect:'error',method:'POST',headers:{'X-Key':secret.value.trim()},body:JSON.stringify(fix)});
  statusText.textContent=r.ok?(fix?'Sharing':'Off'):r.status===403?'Check key':'Fix rejected';
  }catch{statusText.textContent='Disconnected'}
 }

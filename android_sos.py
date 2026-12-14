@@ -161,8 +161,8 @@ def main():
     p.add_argument("--accel",default="accelerometer")
     p.add_argument("--gyro",default="gyroscope")
     args = p.parse_args()
-    key = getpass.getpass("NightGuard USB session key: ").strip().encode()
-    if not re.fullmatch(b"[0-9a-f]{20}",key):
+    key = getpass.getpass("VIGIL AI USB session key: ").strip().encode()
+    if not re.fullmatch(b"[0-9a-f]{32}",key):
         raise SystemExit("Invalid key format")
     sms = args.enable_sms and bool(shutil.which("termux-sms-send"))
     dial = args.enable_dialer and bool(shutil.which("am"))
@@ -177,7 +177,10 @@ def main():
     print("SMS requests enabled:",sms,"Dialer enabled:",dial)
     threading.Thread(target=sensors,args=(args,),daemon=True).start()
     threading.Thread(target=location,daemon=True).start()
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    class LoopbackOnly(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*args):
+            raise ValueError("Unexpected redirect")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),LoopbackOnly())
     ack = None
     handled = set()
     receipt = None
@@ -219,5 +222,3 @@ def main():
 
 if __name__=="__main__":
     main()
-
-

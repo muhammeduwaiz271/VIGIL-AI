@@ -1,4 +1,6 @@
-﻿# NightGuard AI | Phase 6 emergency response
+﻿# VIGIL AI | Phase 6 emergency response
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Experimental stationary demonstration. Do not rely on this prototype for
 accident recognition, rescue or message delivery. Use a phone directly for
@@ -130,4 +132,3 @@ run finished at 15.09 s. Two isolated Tk runs finished at 15.06 and 15.05 s
 with 15 mocked alarm callbacks each. These do not validate crash accuracy,
 real speakers, Android runtime, permissions, carrier delivery or dialing.
 No real SMS, calls or emergency-service contacts occurred. No packaging.
-

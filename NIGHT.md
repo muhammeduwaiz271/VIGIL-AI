@@ -1,4 +1,6 @@
-# NightGuard AI | Phase 5 low-light guide
+﻿# VIGIL AI | Phase 5 low-light guide
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Stationary experimental demo. This software does not establish that a road is
 safe or that a driver is alert. Missing landmarks never count as eye closure.
@@ -128,4 +130,3 @@ The pothole evaluation caches its own public samples. check_dim_driver.py
 and --night-bench access camera 0. 51 unit/integration tests and 23
 road-environment tests passed. Both dashboard smoke checks passed.
 No final application packaging has been performed.
-

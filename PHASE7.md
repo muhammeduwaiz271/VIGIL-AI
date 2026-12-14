@@ -1,4 +1,6 @@
-﻿# NightGuard AI | Phase 7
+﻿# VIGIL AI | Phase 7
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Stationary experimental prototype. Neither the lane fit, distance, collision
 logic nor the SOS system is validated for use while driving. Use a working
@@ -202,4 +204,3 @@ No real calls, emergency services or SMS. No hardware or packaging claim.
 
 evaluate7.py uses a local cache after initial downloads. The last command
 accesses the laptop webcam. No other new test requires a camera or modem.
-

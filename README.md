@@ -1,68 +1,27 @@
-﻿# NightGuard AI | Desktop
+﻿# VIGIL AI
 
-[Phase 8A verification](PHASE8A.md) · [Hardware checklist](HARDWARE_TESTING.md) · [Model and dataset rights](ASSET_LICENSES.md)
+**See beyond. React sooner.**
 
-Open Launch.bat and select Demo Mode. See [DESKTOP.md](DESKTOP.md) for controls, optional USB GPS, setup and measurements.
+Perceive. Predict. Protect.
 
-# NightGuard AI | Phase 1
+An offline Windows 11 stationary hackathon demonstrator for driver and road monitoring. Never use this prototype to make driving or emergency decisions. It can miss hazards and give false warnings.
 
-Windows hackathon prototype. Test while seated and stationary. Never rely on
-this prototype to decide whether you are safe to drive.
+## Start
 
-Double-click Driver.bat. Face the laptop camera head-on in even light.
-Press B to test audio and Q or Escape to exit. The preview is mirrored.
-Green means monitoring, amber means a condition is pending, red means a
-warning. A shared tone repeats at most once every three seconds.
+On this machine open **release → VIGIL AI → VIGIL AI.exe**. Keep the complete folder together. For source development double-click **Launch.bat** in the original project folder. The existing folder and protected record location retain their original names for compatibility.
 
-## Stationary demo
+For an offline walkthrough choose **Demo Mode → Day / Kranj**. The road view is recorded, camera 0 is live if enabled, GPS is simulated and phone requests are disarmed. Stop before switching footage. Select **Emergency SOS → Test countdown** only with SIM visible.
 
-- Blink normally, then close both eyes for over 1.3 seconds (mean eye aspect ratio below 0.20).
-- Open your mouth wide for over 1.8 seconds (inner lip gap / mouth width above 0.55).
-- Turn sideways for over 2 seconds (nose offset above 20% of outer eye span).
-- Leave the frame or cover the lens for over 1.5 seconds. Tracking issues
-  replace behavior alerts and reset their timers. Return to center between trials.
+## Guides
 
-Thresholds live in measure and Monitor.update in nightguard.py.
-Global brightness and contrast checks can miss glare or a shadowed face.
-Glasses, speech, camera angle and individual features can cause errors.
-Large turns may lose the face. Eye-only glances and looking down may go
-undetected. Only one face is tracked and identity is unknown. Processing
-gaps above 750 ms reset timers. A blocked camera read can stall alerts.
+- [User guide](USER_GUIDE.md) and [hackathon sequence](HACKATHON_DEMO_GUIDE.md)
+- [Test results](TEST_REPORT.md) and [performance](PERFORMANCE_REPORT.md)
+- [Known limitations](KNOWN_LIMITATIONS.md) and [physical requirements](HARDWARE_REQUIREMENTS.md)
+- [Architecture](TECHNICAL_ARCHITECTURE.md) and [change log](CHANGELOG.md)
+- [Third-party rights](THIRD_PARTY_LICENSES.md) and [asset inventory](ASSET_LICENSES.md)
 
-## Setup and checks
+## Development
 
-The existing .venv depends on .runtime. Keep both in place. For a fresh
-Windows x64 checkout with uv, run in PowerShell from the project folder
-(initial downloads need internet).
+The checked-in sources exclude environments, recordings, models, datasets, secrets and builds. The existing Windows source installation uses CPython 3.12 x64, .venv with requirements.txt, .dashboard with requirements-desktop.txt and a separate .venv-road with requirements-road.txt. Keep the three pins separate. Original Driver.bat, Vehicles.bat, Collision.bat and Hazards.bat remain developer entry points. The Git backup alone cannot restore offline assets. A fresh build needs the exact two authorized WebM files and three credited Bengkulu images listed in build_portable.py, the project runtime, .NET Framework compiler and existing environments.
 
-```powershell
-$env:UV_PYTHON_INSTALL_DIR="$PWD\.runtime"
-uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest -v
-.\.venv\Scripts\python.exe check_camera.py
-.\Driver.bat
-```
-
-The camera check plays a tone and summarizes 90 frames. If camera 0 fails,
-close competing apps and check Windows camera access for desktop apps.
-Check Windows volume and output device if B is silent. MediaPipe Face Mesh
-uses the bundled CPU model. No API keys, cloud calls or frame recording.
-
-Local check on this laptop passed three unit tests. Camera 0 delivered
-640x480 at 17.1 fps over 90 frames (69 tracked, 17 poor visibility, 4 missing).
-The tone API returned successfully. This test did not establish speaker
-audibility or real-world accuracy for any behavior.
-
-## Phase 2 - offline road detection and tracking
-See [ROAD.md](ROAD.md) for Vehicles.bat, DirectML setup, camera inputs and benchmarks.
-
-
-## Phase 5 low-light controls
-Open Launch.bat, select Settings and choose night-road.mp4. See [NIGHT.md](NIGHT.md) for the measured results and hardware limitations.
-
-## Phase 6 emergency response
-Launch.bat opens the dashboard. Use SOS setup and Test countdown for a safe demonstration. See [SOS.md](SOS.md) for simulation, Android setup, validation and limitations.
-
-## Phase 7
-Open Launch.bat and see [PHASE7.md](PHASE7.md) for calibration, lane tracking, event retention, Android contact calling and measured limitations.
+Review the rights file before use. The local portable build uses separate, verified, per-user road weights and carries private-use dependencies. No public distribution clearance is asserted.

@@ -1,4 +1,6 @@
-# NightGuard Phase 3 | Manual context modes
+﻿# VIGIL AI Phase 3 | Manual context modes
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Stationary hackathon demonstration only. Use the Phase 2 environment and
 local model in ROAD.md. No internet, GPS, speed or vehicle-state input.
@@ -88,4 +90,3 @@ preview displayed 126 frames at 25 FPS. Tone eligibility was simulated,
 speaker output and physical keyboard switching were not verified.
 28 project tests passed, including the 19 road and collision tests.
 Phase 1 and 2 application and launcher hashes were unchanged.
-

@@ -1,4 +1,4 @@
-import argparse
+﻿import argparse
 from collections import Counter
 from pathlib import Path
 import threading
@@ -11,7 +11,7 @@ from risk import Alarm, Motion, Risk, RANK, half_path
 from modes import ManualMode, MODES, ModeSource
 from vehicles import ROOT, Detector, Tracker
 
-TITLE = "NightGuard | Phase 3 | Q exit | B tone"
+TITLE = "VIGIL AI | Phase 3 | Q exit | B tone"
 COLORS = {"UNKNOWN":(195,195,195),"LOW":(100,220,120),
           "MODERATE":(0,190,255),"HIGH":(60,60,255)}
 
@@ -139,4 +139,3 @@ def main():
 
 if __name__=="__main__":
     main()
-

@@ -1,4 +1,6 @@
-# NightGuard Phase 3B | Road hazards
+﻿# VIGIL AI Phase 3B | Road hazards
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Stationary demo only. The model missed 57 of 86 labelled potholes in the
 local sample. Never interpret silence as a clear road.
@@ -71,4 +73,3 @@ cannot establish depth, severity, lane boundaries or safe stopping distance.
 - All 32 tests passed, including four warning-filter tests. The road
   environment separately passed 23 tests. No external camera, simultaneous
   modules, peak VRAM or night lighting benchmark was run.
-

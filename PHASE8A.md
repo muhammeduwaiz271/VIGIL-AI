@@ -1,4 +1,6 @@
-﻿# NightGuard AI | Phase 8A completion report
+﻿# VIGIL AI | Phase 8A completion report
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 14 December 2026 · Local software audit · Experimental stationary prototype
 

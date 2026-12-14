@@ -1,4 +1,4 @@
-"""Conservative luminance processing and signal-quality checks for Phase 5."""
+﻿"""Conservative luminance processing and signal-quality checks for Phase 5."""
 from dataclasses import dataclass
 import cv2
 import numpy as np
@@ -58,9 +58,10 @@ class Lighting:
         self.mean = mean if self.mean is None else .8*self.mean+.2*mean
         self.dark = self.mean < (86 if self.dark else 71)
         glare = float((zone>=242).mean())
-        self.bad = mean<5 or zone.std()<5 or glare>.48
+        contrast_std = zone.std()
+        self.bad = mean<5 or contrast_std<5 or glare>.48
         self.quality = ("Insufficient signal" if self.bad else
-                        "Limited contrast" if mean<23 or zone.std()<14 or glare>.07 else "Signal OK")
+                        "Limited contrast" if mean<23 or contrast_std<14 or glare>.07 else "Signal OK")
         self.light = "Low light" if self.dark else "Normal light"
         if glare>.015:
             self.light += " + glare"
@@ -90,7 +91,7 @@ class Lighting:
         gamma = cv2.LUT(base,self.luts[key])
         contrast = self.clahe.apply(gamma)
         enhanced = cv2.addWeighted(gamma,.80,contrast,.20,0)
-        if self.driver:
+        if self.driver and contrast_std>7:
             # More local contrast for shadowed eyes. Keep the same lift cap.
             detail = cv2.subtract(gamma,cv2.GaussianBlur(gamma,(0,0),3),dtype=cv2.CV_16S)
             boost = np.clip(detail,-9,9).astype(np.int16)
@@ -151,4 +152,3 @@ class Blink:
                 self.count += 1
             self.start = None
         self.last = t
-

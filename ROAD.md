@@ -1,4 +1,6 @@
-# NightGuard Phase 2 | Stationary road demo
+﻿# VIGIL AI Phase 2 | Stationary road demo
+
+> Historical engineering notes. See [the current user guide](USER_GUIDE.md) for present controls and [the current test report](TEST_REPORT.md) for new measurements.
 
 Double-click Vehicles.bat for the bundled highway clip. Drag a local video
 onto the launcher or run these examples from PowerShell in NightGuard.
