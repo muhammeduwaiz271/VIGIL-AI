@@ -1,0 +1,13 @@
+.runtime/
+.venv/
+.uv-cache/
+__pycache__/
+.mpl/
+.venv-road/
+.dashboard/
+roads.geojson
+night-road.mp4
+night-sample/
+night-labels.json
+night-potholes/
+holdout7/
