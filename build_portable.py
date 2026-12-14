@@ -9,7 +9,7 @@ import json
 import importlib.metadata as metadata
 from vehicles import ROOT
 
-APP = """boot.py launch_vigil.py identity.py vigil.ico dashboard.py desktop_core.py
+APP = """capture_link.py setup_panel.py boot.py launch_vigil.py identity.py vigil.ico dashboard.py desktop_core.py
 android_sos.py guide.py gps_bridge.py nightguard.py night.py phone.html
 signals_audio.py incidents.py lanes.py vehicles.py modes.py risk.py hazards.py
 sos.py sos_ui.py compare_modes.py showcase.py verify_portable.py""".split()

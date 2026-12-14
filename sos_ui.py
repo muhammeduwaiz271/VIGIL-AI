@@ -29,8 +29,8 @@ def note(parent,text):
 def siren():
     with sound_lock:
         try:
-            for freq in (1650,650,1650):
-                winsound.Beep(freq,140)
+            from signals_audio import pcm
+            winsound.PlaySound(pcm("SOS",80,False),winsound.SND_MEMORY)
         except RuntimeError:
             winsound.MessageBeep()
 

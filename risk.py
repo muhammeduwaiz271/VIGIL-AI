@@ -109,7 +109,8 @@ class History:
 
 
 class Risk:
-    def __init__(self, mode="city"):
+    def __init__(self, mode="city",bridge_gap=False):
+        self.bridge_gap = bridge_gap
         self.mode = mode
         self.histories = {}
 
@@ -126,6 +127,11 @@ class Risk:
             history = self.histories.get(k) or History()
             current[k] = history
             results[k] = history.observe(t,box,MODES[self.mode])
+        # Carry evidence only for briefly absent IDs. Never publish a missing box.
+        if self.bridge_gap and stable:
+            for key,hist in self.histories.items():
+                if key not in results and hist.samples and 0<t-hist.samples[-1][0]<=.12:
+                    current[key] = hist
         self.histories = current
         return results
 

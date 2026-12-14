@@ -10,9 +10,9 @@ import numpy as np
 emergency_audio = threading.Event()
 sound_lock = threading.Lock()
 PATTERNS = {
-    "HIGH": (1580,1580,1580),
+    "HIGH": (1380,920,1380,920),
     "person": (800,1600,800,1600),
-    "sleep": (750,1030,1390),
+    "sleep": (640,810,1040,1310),
     "rapid": (1450,1100,1450),
     "attention": (1000,730),
     "surface": (550,810,1110),
@@ -63,11 +63,11 @@ def pcm(name,volume,spoken):
         rate = 22050
         t = np.arange(2646)/rate
         env = np.clip(np.minimum(t,.09-t)*160,0,1)
-        signal = np.concatenate([np.sin(2*np.pi*f*t)*env*23500 for f in PATTERNS[name]])
+        signal = np.concatenate([np.sin(2*np.pi*f*t)*env*23500 for f in ((1480,610,1480,610) if name=="SOS" else PATTERNS[name])])
     out = io.BytesIO()
     with wave.open(out,"wb") as w:
         w.setparams((1,2,rate,0,"NONE","NONE"))
-        w.writeframes((signal*(volume/100)).astype("<i2").tobytes())
+        w.writeframes(np.clip(signal*(volume/100),-30000,30000).astype("<i2").tobytes())
     return out.getvalue()
 
 

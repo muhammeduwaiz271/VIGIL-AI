@@ -75,6 +75,7 @@ class Dashboard:
         icon(root)
         self.volume,self.voice = 80,False
         self.demo_clip = "kranj.webm"
+        self.devices,self.calibrated = {},None
         self.page = "Overview"
         self.last_health = set()
         self.panel_window = None
@@ -317,6 +318,8 @@ class Dashboard:
             entry.set(value)
             entry.grid(row=i,column=1,padx=12)
             inputs.append(entry)
+        from setup_panel import setup
+        tk.Button(win,text="Camera & sound",command=lambda:setup(self,win,inputs)).grid(row=0,column=2)
         def browse():
             path = filedialog.askopenfilename(parent=win)
             if path:
@@ -439,7 +442,8 @@ class Dashboard:
             self.emergency.disarm()
         self.active_road = road
         self.active_driver = self.driver
-        self.session = Session(self.driver,road,"city" if self.mode=="auto" else self.mode,self.path,self.mute,self.active_lighting(),self.bench,self.volume,self.voice)
+        self.session = Session(self.driver,road,"city" if self.mode=="auto" else self.mode,self.path,self.mute,self.active_lighting(),self.bench,self.volume,self.voice,self.devices.copy(),
+                               self.calibrated[2] if self.calibrated and self.calibrated[:2]==(self.driver,self.devices.get("Driver")) else .20)
         self.message = ("DEMO    /    Recorded road    /    SOS simulated" if demo else "Live inputs" if road.isdecimal() else "Recorded road   /   SOS simulated")
 
     def stop(self):
@@ -511,7 +515,7 @@ class Dashboard:
         health = set()
         for name,(title,canvas,line,lighting) in self.feeds.items():
             d = s.latest.get(name,{}) if running else {}
-            if now-d.get("stamp",now)>1.5:
+            if now-d.get("begin",d.get("stamp",now))>.55:
                 d = dict(info="Feed stalled")
             if (running and not d and not (name=="Driver" and self.active_driver=="Off")
                     and now-getattr(s,"started_at",now)>10):
@@ -528,7 +532,7 @@ class Dashboard:
                 title.config(text=title["text"]+f"    ·    {d['objects']} tracked    /    {d['people']} pedestrians")
             if name=="Road" and d.get("lane"):
                 z = d.get("distance")
-                info = f"{d['lane']} | " + (f"~{z:.1f} m" if z else "Range UNKNOWN") + " | " + info
+                info = d.get("reason","")+" | "+f"{d['lane']} | " + (f"~{z:.1f} m" if z else "Range UNKNOWN") + " | " + info
                 if d.get("side"):
                     alerts.append("Side approach")
             description = d.get("lighting","")

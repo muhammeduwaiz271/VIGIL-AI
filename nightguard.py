@@ -33,7 +33,10 @@ def measure(frame, mesh):
             eye(p, [362,385,387,263,373,380])) / 2
     mouth = np.linalg.norm(p[13]-p[14]) / max(np.linalg.norm(p[61]-p[291]), 1)
     turn = abs(np.dot(p[1] - (left+right)/2, right-left)) / width**2
-    return "", {"Eyes closed": eyes < .20, "Possible yawn": mouth > .55,
+    if hasattr(mesh,"issue"):
+        mesh.ratio = eyes
+    threshold = getattr(mesh,"threshold",.20)
+    return "", {"Eyes closed": eyes < (threshold if isinstance(threshold,float) else .20), "Possible yawn": mouth > .55,
                 "Possible distraction": turn > .20}
 
 

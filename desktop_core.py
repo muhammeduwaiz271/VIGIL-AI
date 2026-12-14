@@ -123,7 +123,7 @@ class Road:
         self.last_time = t
         if (mode,path,self.camera,self.use_lanes)!=self.config:
             self.lanes,self.ranges = Lanes(),Ranges()
-            self.risk,self.warn = Risk(mode),Warnings()
+            self.risk,self.warn = Risk(mode,bridge_gap=True),Warnings()
             self.config = mode,path,self.camera,self.use_lanes
             self.until = -1
         tracks = self.tracker.update(self.infer("detector",f))
@@ -197,14 +197,19 @@ class Road:
             annotate(f,box,("Tentative " if score<.25 else "")+f"{label} {score:.0%}",(30,160,255) if self.lanes.inside(box,w,h,path,mode) else (145,145,145))
         labels = sorted(set(v[2] for v in self.boxes))
         backend = " / ".join(m.backend for m in [self.detector,self.damage] if m)
-        return dict(level=level,ttc=ttc,objects=len(tracks),people=sum(label=="pedestrian" for _,_,label,_ in tracks),
+        reason = ("Detector offline" if not self.detector else "No detections" if not tracks else
+                  "Outside path" if not values else "Camera motion / weak features" if not stable else
+                  "Track quality / insufficient history" if level=="UNKNOWN" else "Estimate")
+        return dict(reason=reason,level=level,ttc=ttc,objects=len(tracks),people=sum(label=="pedestrian" for _,_,label,_ in tracks),
                     threat="Pedestrian" if level in people else "",stable=stable,lane="Tracked" if self.lanes.active else "Fallback",
                     distance=min(distances,default=None),side=side,hazards=", ".join(labels) or ("Unavailable" if not self.damage else "None flagged"),
                     alert=self.event if t<self.until else "",info=" ".join(self.errors) or backend)
 
 
 class Session:
-    def __init__(self,driver,road,mode,path,mute,lighting=None,silent=False,volume=80,voice=False):
+    def __init__(self,driver,road,mode,path,mute,lighting=None,silent=False,volume=80,voice=False,devices=None,threshold=.20):
+        self.threshold = threshold
+        self.devices = devices
         self.camera = self.ego = None
         self.use_lanes = True
         self.turning = False
@@ -234,6 +239,7 @@ class Session:
                 mesh = mp.solutions.face_mesh.FaceMesh(max_num_faces=1)
                 monitor = Monitor()
                 checked = CheckedMesh(mesh)
+                checked.threshold = getattr(self,"threshold",.20)
                 blink = Blink()
             else:
                 engine = Road()
@@ -251,11 +257,15 @@ class Session:
             start = time.monotonic()
             while not self.stop.is_set():
                 if cap is None:
-                    cap = cv2.VideoCapture(int(src),cv2.CAP_DSHOW)
-                    if not cap.isOpened():
-                        cap.release()
-                        cap = cv2.VideoCapture(int(src))
-                    cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
+                    if getattr(self,"devices",None) is not None:
+                        from capture_link import Camera,DEFAULT
+                        cap = Camera(src,self.devices.get(name,DEFAULT),failures,self.stop)
+                    else:
+                        cap = cv2.VideoCapture(int(src),cv2.CAP_DSHOW)
+                        if not cap.isOpened():
+                            cap.release()
+                            cap = cv2.VideoCapture(int(src))
+                        cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
                 ok,f = cap.read()
                 ok = ok and f is not None and f.size>0
                 captured = time.monotonic()
@@ -277,9 +287,10 @@ class Session:
                         self.latest[name] = dict(info="Video ended" if times else "Video unavailable / no frames")
                         break
                     failures += 1
+                    detail = f"{cap.api} {cap.error}" if hasattr(cap,"api") else "Camera disconnected"
                     cap.release()
                     cap = None
-                    reason = "Frozen feed" if frozen else "Camera disconnected"
+                    reason = "Frozen feed" if frozen else detail
                     self.latest[name] = dict(info=reason+" / retrying",alert=reason)
                     if failures>=5:
                         self.latest[name] = dict(info=reason+" / restart required",alert=reason)
@@ -322,7 +333,7 @@ class Session:
                         self.audio.push("sleep" if "Eyes closed" in alerts or "Possible yawn" in alerts
                                         else "attention" if "Possible distraction" in alerts else "failure")
                     data = dict(info=", ".join(monitor.starts) or "Monitoring",alert=", ".join(alerts),
-                                driver_state=issue or ", ".join(monitor.starts) or "Face tracked")
+                                driver_state=("Unavailable" if issue else "Potentially drowsy" if "Eyes closed" in alerts or "Possible yawn" in alerts else "Potentially distracted" if alerts else "Face tracked"))
                     data["info"] += f"  /  Blinks {blink.count}"
                     if issue:
                         light.quality = "Tracking uncertain"
