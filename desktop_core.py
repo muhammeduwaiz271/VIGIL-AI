@@ -235,6 +235,7 @@ class Session:
         self.stop = threading.Event()
         self.mode,self.path = mode,path
         self.audio = Audio(self.stop,mute)
+        self.started_at = time.monotonic()
         self.latest = {}
         self.stats = {k:deque(maxlen=3000) for k in ("Driver","Road")}
         self.threads = []
@@ -278,10 +279,24 @@ class Session:
                         cap = cv2.VideoCapture(int(src))
                     cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
                 ok,f = cap.read()
-                frozen = camera and ok and guard.frozen(f,time.monotonic())
+                ok = ok and f is not None and f.size>0
+                captured = time.monotonic()
+                previous_view = guard.last
+                frozen = camera and ok and guard.frozen(f,captured)
+                # A repeated USB frame is not new evidence of a closed eye or hazard.
+                if camera and ok and not frozen and guard.last is previous_view:
+                    if captured-guard.since>.25:
+                        self.latest[name] = dict(info="Frame unchanged / checking camera",alert="Feed stale")
+                        if driver:
+                            monitor,blink = Monitor(),Blink()
+                        elif times:
+                            engine.reset_tracking()
+                        times.clear()
+                    self.stop.wait(.005)
+                    continue
                 if not ok or frozen:
                     if not camera:
-                        self.latest[name] = dict(info="Video ended")
+                        self.latest[name] = dict(info="Video ended" if times else "Video unavailable / no frames")
                         break
                     failures += 1
                     cap.release()
@@ -368,5 +383,3 @@ class Session:
                 cap.release()
             if mesh is not None:
                 mesh.close()
-
-

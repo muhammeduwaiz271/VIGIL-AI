@@ -48,6 +48,7 @@ class EmergencyPanel:
         self.alarm_until = 0
         self.bound = None
         self.armed_link = None
+        self.armed_generation = None
         self.vault = None
         try:
             if not app.bench:
@@ -88,7 +89,8 @@ class EmergencyPanel:
 
     def demo(self):
         return (not self.live or self.simulated_source()
-                or self.link() is not self.armed_link)
+                or self.link() is not self.armed_link or not self.link()
+                or self.link().generation!=self.armed_generation or not self.link().online(time.time()))
 
     def manual(self):
         if self.response.deadline is not None:
@@ -161,6 +163,7 @@ class EmergencyPanel:
                     raise
                 self.live,self.auto = live.get(),auto.get()
                 self.armed_link = link
+                self.armed_generation = link.generation if link else None
                 self.last_trigger = time.time()
                 self.bind()
                 win.destroy()
@@ -181,7 +184,11 @@ class EmergencyPanel:
             records.insert("end",when+"   "+text)
         def clear():
             if self.vault and messagebox.askyesno("Delete events","Delete all local event records?",parent=win):
-                self.vault.clear()
+                try:
+                    self.vault.clear()
+                except OSError:
+                    messagebox.showerror("History","Unable to save deletion. Records retained.",parent=win)
+                    return
                 records.delete(0,"end")
         tk.Button(win,text="Delete all events",command=clear).pack(pady=8)
 
@@ -233,9 +240,11 @@ class EmergencyPanel:
         online = link and link.online(wall)
         sensors = online and -.3<=wall-link.sensor<.6
         r = self.response
-        if self.live and (self.simulated_source() or link is not self.armed_link):
+        if self.live and self.demo():
             self.live = False
             self.armed_link = None
+            if r.deadline is None and r.timeout is None:
+                r.set("Disarmed; reconnect and re-arm for live use")
         if self.auto and online and link.trigger>self.last_trigger and wall-link.trigger<1:
             self.last_trigger = link.trigger
             self.begin(self.demo())
@@ -271,5 +280,3 @@ class EmergencyPanel:
         if self.window and self.window.winfo_exists():
             self.detail.config(text=state+"\n"+gps+" / Cellular "+network+" / "+("Dialer enabled" if online and link.call else "Dialer off")+"\n"+r.status)
         self.root.after(100,self.tick)
-
-

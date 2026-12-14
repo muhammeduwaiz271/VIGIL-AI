@@ -1,4 +1,6 @@
-# NightGuard AI | Desktop
+﻿# NightGuard AI | Desktop
+
+[Phase 8A verification](PHASE8A.md) · [Hardware checklist](HARDWARE_TESTING.md) · [Model and dataset rights](ASSET_LICENSES.md)
 
 Open Launch.bat and select Demo Mode. See [DESKTOP.md](DESKTOP.md) for controls, optional USB GPS, setup and measurements.
 

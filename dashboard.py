@@ -127,6 +127,7 @@ class Dashboard:
                 root.after(300,lambda:self.start(True))
 
     def loadroads(self):
+        self._last_map_fix = None
         try:
             self.roads = read_map(ROOT/"roads.geojson")
             self.mapstatus = f"{len(self.roads)} road segments" if self.roads else "No offline map"
@@ -277,7 +278,10 @@ class Dashboard:
                        speed={"city":8,"highway":24,"stationary":0}[kind])
             text = "SIMULATED GPS"
         elif valid(fix,now):
-            kind = road_type(fix,self.roads)
+            if getattr(self,"_last_map_fix",None) is not fix:
+                self._last_map_kind = road_type(fix,self.roads)
+                self._last_map_fix = fix
+            kind = self._last_map_kind
             text = "USB location"
         else:
             fix = None
@@ -312,6 +316,9 @@ class Dashboard:
             d = s.latest.get(name,{}) if running else {}
             if now-d.get("stamp",now)>1.5:
                 d = dict(info="Feed stalled")
+            if (running and not d and not (name=="Driver" and self.active_driver=="Off")
+                    and now-getattr(s,"started_at",now)>10):
+                d = dict(info="Feed stalled")
             info = d.get("info","Connecting..." if running else "Idle")
             if running and name=="Driver" and self.active_driver=="Off" and not d:
                 info = "Disabled"
@@ -324,7 +331,7 @@ class Dashboard:
             description = d.get("lighting","")
             lighting.config(text=description,fg=MINT if "Signal OK" in description else GOLD)
             line.config(text=info,fg=GOLD if "frame" not in d or d.get("alert") else DIM)
-            if running and (info=="Feed stalled" or "offline" in info or "failed" in info or info.startswith("Error:")):
+            if running and (info=="Feed stalled" or "offline" in info or "failed" in info or "unavailable" in info.lower() or info.startswith("Error:")):
                 alerts.append(name+" monitoring limited")
                 events.add(name+" / monitoring limited")
             if d.get("alert"):
@@ -395,6 +402,3 @@ if __name__=="__main__":
     root = tk.Tk()
     app = Dashboard(root,"--bench" in sys.argv or "--night-bench" in sys.argv)
     root.mainloop()
-
-
-

@@ -54,8 +54,13 @@ class Vault:
         self.save()
 
     def clear(self):
+        previous = self.data["events"]
         self.data["events"] = []
-        self.save()
+        try:
+            self.save()
+        except OSError:
+            self.data["events"] = previous
+            raise
 
 
 def contacts(raw):
@@ -129,6 +134,7 @@ class Link:
     def __init__(self):
         self.lock = threading.Lock()
         self.last = self.sensor = -math.inf
+        self.generation = 0
         self.seen = deque(maxlen=300)
         self.fusion = Fusion()
         self.fix = None
@@ -158,7 +164,13 @@ class Link:
                 raise ValueError
             self.seen.append(p["nonce"])
             if not self.online(now):
+                self.generation += 1
                 self.fusion = Fusion()
+                self.trigger = -math.inf
+                self.fix = None
+                if self.job:
+                    self.job = None
+                    self.report = "Phone disconnected; no request sent; delivery unknown"
             self.last = now
             self.enabled = p.get("sms") is True
             self.call = p.get("dial") is True
@@ -190,6 +202,12 @@ class Link:
                 self.report = ack["result"]
                 self.assigned = None
             job,self.job = self.job,None
+            if job:
+                kind = job["kind"]
+                permitted = {"sms":self.enabled, "dial":self.call, "direct":self.direct}
+                if not permitted.get(kind) or (kind!="dial" and self.cell in ("radio off","SIM absent")):
+                    self.report = "Phone capability unavailable; no request sent"
+                    return None
             if job and now<=job["expires"]:
                 self.assigned = job["id"]
                 if job["kind"]=="sms":
@@ -232,7 +250,9 @@ class Link:
 
     def abandon(self):
         with self.lock:
+            unsent = self.job is not None
             self.job = self.assigned = None
+            return unsent
 
 
 class Response:
@@ -289,9 +309,9 @@ class Response:
                 self.send(clock,now,link,numbers,"possible crash",self.simulated)
         if self.timeout is not None:
             result = self.pending.outcome()
-            if result or clock>=self.timeout or link is not self.pending:
-                self.pending.abandon()
+            if result or demo or clock>=self.timeout or link is not self.pending or not self.pending.online(now):
+                unsent = self.pending.abandon()
+                if not result and unsent:
+                    result = "Cancelled locally; no request sent"
                 self.pending = self.timeout = None
                 self.set(self.reference+(result or "No phone confirmation; delivery unknown"))
-
-

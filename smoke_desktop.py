@@ -1,4 +1,5 @@
-"""Interactive desktop smoke check with simulated GPS and a file. No camera."""
+﻿"""Interactive desktop smoke check with simulated GPS and a file. No camera."""
+from audit_isolation import isolated
 import time
 from dashboard import Dashboard,tk,ttk,ROOT
 
@@ -17,7 +18,10 @@ def apply(dash):
 
 
 root = tk.Tk()
+from contextlib import ExitStack
+hooks = ExitStack()
 try:
+    hooks.enter_context(isolated())
     dash = Dashboard(root)
     dash.settings()
     widgets = dash.settings_window.winfo_children()
@@ -47,4 +51,4 @@ try:
     print("Manual override and Stop passed")
 finally:
     root.destroy()
-
+    hooks.close()
